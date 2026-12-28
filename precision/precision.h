@@ -8,6 +8,7 @@ extern "C" {
 typedef struct hp_model hp_model;
 /* The mapped file must not be modified or truncated while open. */
 hp_model *hp_load(const char *path);
+void hp_prefault(const hp_model *m);
 void hp_destroy(hp_model *m);
 /* cp and cut are disjoint arrays of n elements. No whitespace splitting here.
    On success cut[i] marks a boundary AFTER scalar i, cut[n-1] = 1. */

@@ -14,7 +14,7 @@ static Doc doc[60000];
 static Features data[M];
 static float w[DIM];
 static uint32_t raw[MAX_N+8],idx=0,nd=0;
-static hb_model model;
+static hb_disk model;
 static unsigned t[65536];
 static uint32_t seed=48251;
 static unsigned random32(void) {

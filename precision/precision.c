@@ -5,6 +5,7 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "../src/pages.h"
 #if defined(__SSE2__) && !defined(HP_SCALAR)
 #include <emmintrin.h>
 #define HP_VECTOR
@@ -54,6 +55,9 @@ hp_model *hp_load(const char *path) {
     }
     for (unsigned i=0;i<65536;i++) m->kinds[i]=(uint8_t)hp_kind(i);
     return m;
+}
+void hp_prefault(const hp_model *m) {
+    if (m) hy_touch_pages(m->disk, m->bytes);
 }
 void hp_destroy(hp_model *m) {
     if (m) {munmap((void *)m->disk,m->bytes);free(m);}

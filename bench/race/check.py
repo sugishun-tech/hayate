@@ -1,7 +1,11 @@
 """Synthetic consistency checks. No models or external corpora required."""
 import random
+from pathlib import Path
+from types import SimpleNamespace
 import unittest
-from run import Token, counts, inspect, paired, report
+from unittest.mock import patch
+from compare import compare
+from run import Token, checked_output, counts, examples, inspect, local_accuracy, paired, report, setup
 
 
 def token(word, pos="名詞", lemma=None, kana=None, form=("*","*")):
@@ -35,14 +39,75 @@ class Check(unittest.TestCase):
     def test_decoding(self):
         x="猫\t名詞,普通名詞,*,*,*,ねこ,*\nEOS\n".encode()
         y="猫\t猫\t名詞\tねこ\t*\t*\t0\nEOS\n".encode()
-        self.assertEqual(inspect(x,"full",True,["猫"])[0],inspect(y,"full",False,["猫"])[0])
+        self.assertEqual(inspect(x,"full","jagger",["猫"])[0],inspect(y,"full","balanced",["猫"])[0])
         with self.assertRaises(ValueError):
-            inspect(x,"full",True,["犬"])
+            inspect(x,"full","jagger",["犬"])
         with self.assertRaises(ValueError):
-            inspect(x,"full",True,["猫","猫"])
+            inspect(x,"full","jagger",["猫","猫"])
         with self.assertRaises(ValueError):
-            inspect(x[:-4],"full",True,["猫"])
-        self.assertEqual(inspect("甲 乙\n".encode(),"wakati",False,["甲　乙"])[1],[["甲","乙"]])
+            inspect(x[:-4],"full","jagger",["猫"])
+        self.assertEqual(inspect("甲 乙\n".encode(),"wakati","balanced",["甲　乙"])[1],[["甲","乙"]])
+
+    def test_mecab(self):
+        x = ("猫\t名詞,一般,*,*,*,*,猫,ネコ,ネコ\n"
+             "abc\t名詞,一般,*,*,*,*,*\nEOS\n").encode()
+        rows, words, _ = inspect(x,"full","mecab",["猫 abc"])
+        self.assertEqual(words,[["猫","abc"]])
+        self.assertEqual(rows[0],[token("猫",kana="ネコ"),token("abc",kana="*")])
+        y = '働いた\t動詞,*,子音動詞カ行,タ形,働く,はたらいた,"a,b"\nEOS\n'.encode()
+        expected = token("働いた","動詞","働く","はたらいた",("子音動詞カ行","タ形"))
+        self.assertEqual(inspect(y,"full","mecab-juman",["働いた"])[0],[[expected]])
+        with self.assertRaises(ValueError):
+            inspect("猫\t名詞,猫\nEOS\n".encode(),"full","mecab",["猫"])
+        cmds = {("mecab","wakati"):["split"],("mecab","full"):["tag"]}
+        with patch("run.subprocess.check_output", side_effect=["猫a bc \n".encode(),x]):
+            with self.assertRaisesRegex(ValueError,"segmentations differ"):
+                checked_output(cmds,"猫abc\n".encode(),["猫abc"])
+
+    def test_incompatible_tags(self):
+        gold = [token("例")]
+        tags = [counts(gold,gold)]
+        spans = [counts(gold,gold,tags=False)]
+        self.assertEqual(set(report(spans)), {"boundary","word","word_sentence"})
+        scores = {"mecab-juman":tags,"mecab":spans,"balanced":tags}
+        d = paired(scores,[(0,1)],10)["differences"]
+        self.assertEqual(set(d["mecab"]), {"boundary","word"})
+        self.assertIn("joint",d["balanced"])
+        scores = {"mecab":spans,"balanced":tags}
+        self.assertEqual(set(paired(scores,[(0,1)],10)["differences"]["balanced"]), {"boundary","word"})
+
+    def test_command_pair(self):
+        a = SimpleNamespace(root=Path("unused"), engines=["mecab","mecab-juman","balanced"],
+                            mecab="mecab",mecab_dic=Path("ipa"),mecab_juman=Path("juman"),
+                            new=Path("build/hayate"),model_file=[],formats=("wakati","full"),
+                            dataset="gold_holdout",cpu=2)
+        with patch("run.shutil.which", return_value="/bin/mecab"), patch.dict("os.environ",HAYATE_MODELS="target"):
+            _, cmds, files, _, sample = setup(a)
+        self.assertEqual(sample.count(b"\n"),80)
+        for name, flag in [("mecab","-Owakati"), ("mecab-juman","-Owakati"), ("balanced","-w")]:
+            self.assertEqual(cmds[name,"wakati"],cmds[name,"full"]+[flag])
+        self.assertEqual(cmds["mecab","full"][-2:],["-d","ipa"])
+        self.assertEqual(cmds["mecab-juman","full"][-2:],["-d","juman"])
+        self.assertEqual(cmds["balanced","full"][-4:],["-M","target","-m","balanced"])
+        for f in ["ipa/sys.dic","juman/matrix.bin","target/balanced.bin","target/tags.bin"]:
+            self.assertIn(Path(f),files)
+
+    def test_local_spaces(self):
+        # Only a boundary within 乙丙 is scored. A full-width space is emitted
+        # as a token by some analyzers and skipped by others.
+        local, _ = examples("gold")
+        text = "甲　乙丙"
+        gold = local.index_tokens(text,[dict(surface=w) for w in "甲乙丙"])
+        a = SimpleNamespace(dataset="gold",engines=["mecab"],bootstrap=0)
+        with patch("run.examples",return_value=(local,[(None,text,gold)])):
+            for words in [["甲","　","乙丙"],["甲","乙丙"]]:
+                output = {("mecab","full"):[[token(w) for w in words]]}
+                with patch("run.checked_output", return_value=({},output)):
+                    r = local_accuracy(a,(text+"\n").encode(),{})["all"]["mecab"]
+                self.assertEqual(r["boundary"]["gold"],1)
+                self.assertEqual(r["boundary"]["pred"],0)
+                self.assertEqual(r["word"]["tp"],1)
+                self.assertAlmostEqual(r["word"]["f1"],.4)
 
     def test_overlap_with_random_span_reference(self):
         r=random.Random(86)
@@ -63,6 +128,44 @@ class Check(unittest.TestCase):
         right=[counts(gold,gold)]
         p=paired({"first":left*4,"second":right*4},[(0,1),(1,4)],100)
         self.assertEqual(p["differences"]["second"]["boundary"]["percentile_95"],[1.,1.])
+
+    def test_same_mode_comparison(self):
+        common = dict(dataset="test",sample_bytes=1000,sample_sha256="abc",cpu=2,
+                      engines=["mecab","balanced"],files={"bin":"1","model":"2"})
+        accuracy = dict(common, task="accuracy",harness_sha256="h",outputs={},
+                        all={"mecab":{"word":{"f1":.9}},
+                             "balanced":{"word":{"f1":.91},"joint":{"f1":.8}}})
+        speed = dict(common, task="speed",harness_sha256="h",results={},
+                     bytes_per_trial=1000000,copies=1000,rounds=3)
+        for name,cmd,times in [("mecab",["mecab"],[2,1,4]),
+                               ("balanced",["hayate","-m","balanced"],[1,2,2])]:
+            for fmt in ("wakati","full"):
+                label = name+"/"+fmt
+                extra = ["-Owakati" if name=="mecab" else "-w"] if fmt=="wakati" else []
+                item = dict(argv=cmd+extra,output_sha256="ok")
+                accuracy["outputs"][label] = item
+                speed["results"][label] = dict(item,seconds=times)
+        result = compare(accuracy,speed,"balanced")
+        delta = result["mode_vs"]["mecab"]
+        self.assertAlmostEqual(delta["word_f1_pp"],1.)
+        self.assertNotIn("joint_f1_pp",delta)
+        self.assertEqual(delta["full_ratio"],2.)
+        self.assertEqual(result["engines"]["balanced"]["full_MB_s"],.5)
+        cpu = dict(common,helper_sha256="h",commands=accuracy["outputs"],rounds=3,
+                   bytes_per_trial=1000000,copies=1000,
+                   seconds=[{k:dict(wall=x["seconds"][i]) for k,x in speed["results"].items()}
+                            for i in range(3)])
+        self.assertEqual(compare(accuracy,cpu,"balanced"),result)
+        with self.assertRaises(ValueError):
+            compare(accuracy,dict(speed,files={"model":"changed"}),"balanced")
+        with self.assertRaises(ValueError):
+            compare(accuracy,dict(speed,sample_sha256="changed"),"balanced")
+        with self.assertRaises(ValueError):
+            compare(accuracy,speed,"refine")
+        for key,value in [("output_sha256","changed"),("argv",["hayate","-m","swift","-w"])]:
+            with patch.dict(speed["results"]["balanced/wakati"],{key:value}):
+                with self.assertRaises(ValueError):
+                    compare(accuracy,speed,"balanced")
 
 
 if __name__=="__main__":

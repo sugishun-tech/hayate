@@ -5,7 +5,7 @@ PYTHON ?= python3
 export PYTHONUTF8 = 1
 export PYTHONDONTWRITEBYTECODE = 1
 CORE = src/hayate.c src/io.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c
-HEADER = include/hayate.h swift/swift.h swift/table.h balanced/balanced.h balanced/table.h tags/tags.h precision/internal.h precision/precision.h
+HEADER = src/pages.h include/hayate.h swift/swift.h swift/table.h balanced/balanced.h balanced/table.h tags/tags.h precision/internal.h precision/precision.h
 IPA = vendor/ipadic
 DICT = build/hayate.hyd
 .PHONY: all mini test clean check bench deb sanitize tsan fuzz profile perf
@@ -59,11 +59,15 @@ build/learned-test: $(CORE) tests/learned.c $(HEADER) | build
 	$(CC) $(BASE) $(CFLAGS) -UNDEBUG $(CORE) tests/learned.c -o $@
 build/learned-scalar: $(CORE) tests/learned.c $(HEADER) | build
 	$(CC) $(BASE) $(CFLAGS) -UNDEBUG -DHY_SCALAR -DHP_SCALAR $(CORE) tests/learned.c -o $@
-test check: all mini build/test build/learned-test build/learned-scalar
+build/tag-parity: tests/tag_parity.c tags/tags.c $(HEADER) | build
+	$(CC) $(BASE) $(CFLAGS) -UNDEBUG $< -o $@
+test check: all mini build/test build/learned-test build/learned-scalar build/tag-parity
+	build/tag-parity
 	build/learned-test 10000
 	build/learned-scalar 2000
 	$(PYTHON) bench/race/check.py
 	PYTHONPATH=python $(PYTHON) tests/test_learned.py
+	PYTHONPATH=python $(PYTHON) tests/test_preload.py
 	build/test $(DICT) 10000
 	PYTHONPATH=python $(PYTHON) tests/test_api.py
 	PYTHONPATH=python $(PYTHON) tests/differential.py
@@ -73,6 +77,8 @@ fuzz: build/test build/learned-test $(DICT)
 SANFLAGS = -g -O1 -fno-omit-frame-pointer -fno-pie -no-pie
 ASAN_OPTIONS ?= detect_leaks=1:halt_on_error=1
 sanitize: $(DICT)
+	$(CC) $(BASE) $(SANFLAGS) -fsanitize=address,undefined tests/tag_parity.c -o build/tag-asan
+	ASAN_OPTIONS=$(ASAN_OPTIONS) UBSAN_OPTIONS=halt_on_error=1 build/tag-asan
 	$(CC) $(BASE) $(SANFLAGS) -fsanitize=address,undefined $(CORE) tests/native.c -o build/sanitize
 	ASAN_OPTIONS=$(ASAN_OPTIONS) UBSAN_OPTIONS=halt_on_error=1 build/sanitize $(DICT) 30000
 	$(CC) $(BASE) $(SANFLAGS) -fsanitize=address,undefined $(CORE) tests/learned.c -o build/learned-asan

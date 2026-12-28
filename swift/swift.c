@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#include "../src/pages.h"
 #if defined(__SSE2__) && !defined(HY_SCALAR)
 #include <emmintrin.h>
 #endif
@@ -24,6 +25,9 @@ hs_model *hs_load(const char *path) {
         hs_destroy(m); return NULL;
     }
     return m;
+}
+void hs_prefault(const hs_model *m) {
+    if (m) hy_touch_pages(m, sizeof *m);
 }
 void hs_destroy(hs_model *m) { if (m) munmap(m,sizeof *m); }
 
@@ -67,13 +71,12 @@ static void hs_sse41(const hs_model *m,const uint32_t *cp,size_t n,uint8_t *cut)
     cut[n-1]=1;
 }
 #endif
-void hs_predict(const hs_model *m,const uint32_t *cp,size_t n,uint8_t *cut) {
-    if (!n) return;
+hs_kernel hs_select(void) {
 #if defined(__SSE2__) && !defined(HY_SCALAR)
-    if (__builtin_cpu_supports("sse4.1")) {
-        hs_sse41(m,cp,n,cut);
-        return;
-    }
+    if (__builtin_cpu_supports("sse4.1")) return hs_sse41;
 #endif
-    hs_scalar(m,cp,n,cut);
+    return hs_scalar;
+}
+void hs_predict(const hs_model *m,const uint32_t *cp,size_t n,uint8_t *cut) {
+    if (n) hs_select()(m,cp,n,cut);
 }

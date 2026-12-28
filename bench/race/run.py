@@ -2,11 +2,15 @@
 """Paired CLI benchmarks. All data and tools must already be present locally."""
 import argparse
 from collections import Counter, namedtuple
+import csv
+from functools import lru_cache
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
 import random
+import shutil
 from statistics import median
 import subprocess
 import sys
@@ -21,6 +25,19 @@ FIELDS = ("boundary", "word", "pos", "lemma", "reading", "inflection", "joint",
           "reading_raw", "active_inflection")
 # Counts kept for paired document bootstraps.
 TARGETS = ("boundary", "word", "pos", "joint")
+LOCAL = ("gold", "gold_holdout")
+TESTS = Path(os.path.relpath(Path(__file__).resolve().parents[2] / "tests"))
+IPADIC = ("mecab", "full", "exact", "fast", "old", "old-fast")
+MECAB = ("mecab", "mecab-juman")
+
+
+@lru_cache(maxsize=1)
+def examples(dataset):
+    # Use the same UTF-8 span and whitespace rules as tests/accuracy.py.
+    spec = importlib.util.spec_from_file_location("local_accuracy", TESTS/"accuracy.py")
+    local = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(local)
+    return local, list(local.dataset(TESTS/(dataset + ".tsv")))
 
 
 def sha(raw):
@@ -44,7 +61,7 @@ def lines(raw):
     return raw.decode("utf8")[:-1].split("\n")
 
 
-def decode_full(raw, jag):
+def decode_full(raw, engine):
     tokens = []
     docs = []
     for line in lines(raw):
@@ -52,9 +69,19 @@ def decode_full(raw, jag):
             docs.append(tokens)
             tokens = []
             continue
-        if jag:
+        if engine == "jagger":
             w, features = line.split("\t", 1)
             pos, _, ct, cf, lemma, rd, _ = features.split(",", 6)
+        elif engine in MECAB:
+            w, features = line.split("\t", 1)
+            cols = next(csv.reader([features], strict=True))
+            if engine == "mecab-juman":
+                pos, _, ct, cf, lemma, rd, _ = cols
+            else:
+                # IPADIC omits reading and pronunciation for unknown words.
+                if len(cols) == 7:
+                    cols += ["*", "*"]
+                pos, _, _, _, ct, cf, lemma, rd, _ = cols
         else:
             w, lemma, pos, rd, ct, cf, unknown = line.split("\t")
             if unknown not in ("0", "1"):
@@ -71,9 +98,9 @@ def nonspace(s):
     return "".join(s.split())
 
 
-def inspect(raw, fmt, jag, source):
+def inspect(raw, fmt, engine, source):
     if fmt == "full":
-        data = decode_full(raw, jag)
+        data = decode_full(raw, engine)
         segs = [[t.surface for t in row] for row in data]
     else:
         data = None
@@ -104,11 +131,14 @@ def intervals(words):
     return out
 
 
-def counts(ref, pred):
+def counts(ref, pred, tags=True):
     gi, pi = intervals(ref), intervals(pred)
     gb = {i for i, _ in gi if i > 0}
     pb = {i for i, _ in pi if i > 0}
     tp = Counter(boundary=len(gb & pb), word=len(gi.keys() & pi.keys()))
+    if not tags:
+        return dict(boundary=(tp["boundary"],len(pb),len(gb)),
+                    word=(tp["word"],len(pi),len(gi)))
     for span in gi.keys() & pi.keys():
         x, y = gi[span], pi[span]
         pos, lemma = x.pos == y.pos, x.lemma == y.lemma
@@ -137,8 +167,10 @@ def metrics(t,p,g):
 def report(rows):
     if not rows:
         raise ValueError("Nothing to score")
-    result = {k: metrics(*(sum(x) for x in zip(*(r[k] for r in rows)))) for k in FIELDS}
+    result = {k: metrics(*(sum(x) for x in zip(*(r[k] for r in rows)))) for k in rows[0]}
     for k in ("word","joint"):
+        if k not in result:
+            continue
         hits = sum(t == p == g for t,p,g in (r[k] for r in rows))
         result[k + "_sentence"] = dict(correct=hits,total=len(rows),accuracy=hits/len(rows))
     return result
@@ -173,8 +205,8 @@ def paired(rows, groups, repeats):
         return {}
     names = list(rows)
     def collapse(data):
-        return [[(sum(r[k][0] for r in data[a:b]),sum(r[k][1]+r[k][2] for r in data[a:b]))
-                 for a,b in groups] for k in TARGETS]
+        return {k:[(sum(r[k][0] for r in data[a:b]),sum(r[k][1]+r[k][2] for r in data[a:b]))
+                   for a,b in groups] for k in TARGETS if k in data[0]}
     def value(ar, sample):
         t = n = 0
         for i in sample:
@@ -185,17 +217,18 @@ def paired(rows, groups, repeats):
     blocks = {name:collapse(data) for name,data in rows.items()}
     n = len(groups)
     def differences(sample):
-        scores = {name:[value(x,sample) for x in b] for name,b in blocks.items()}
-        return {name:[s-r for s,r in zip(scores[name],scores[names[0]])] for name in names[1:]}
+        scores = {name:{k:value(x,sample) for k,x in b.items()} for name,b in blocks.items()}
+        ref = scores[names[0]]
+        return {name:{k:s-ref[k] for k,s in scores[name].items() if k in ref} for name in names[1:]}
     obs = differences(range(n))
     rng = random.Random(SEED)
     samples = [differences(rng.choices(range(n),k=n)) for _ in range(repeats)]
     result = {}
     for name in names[1:]:
         result[name] = {}
-        for i,k in enumerate(TARGETS):
-            vals = sorted(s[name][i] for s in samples)
-            result[name][k] = dict(delta=obs[name][i],
+        for k,delta in obs[name].items():
+            vals = sorted(s[name][k] for s in samples)
+            result[name][k] = dict(delta=delta,
                 percentile_95=[vals[int((repeats-1)*.025)],vals[int((repeats-1)*.975)]])
     return dict(reference=names[0],seed=SEED,replicates=repeats,documents=n,differences=result)
 
@@ -204,7 +237,7 @@ def checked_output(commands, sample, src):
     diagnostics, parsed, reference = {}, {}, {}
     for (name,fmt), cmd in commands.items():
         data = subprocess.check_output(cmd,input=sample)
-        parsed[name,fmt], rows, info = inspect(data,fmt,name=="jagger",src)
+        parsed[name,fmt], rows, info = inspect(data,fmt,name,src)
         if name in reference and reference[name] != rows:
             raise ValueError(f"{name}: -w and full segmentations differ")
         reference[name] = rows
@@ -212,14 +245,35 @@ def checked_output(commands, sample, src):
     return diagnostics,parsed
 
 
+def local_accuracy(a, sample, commands):
+    local, corpus = examples(a.dataset)
+    diag, parsed = checked_output(commands,sample,lines(sample))
+    scores = {}
+    for name in a.engines:
+        rows = []
+        for (_,text,gold),words in zip(corpus,parsed[name,"full"]):
+            pred = local.index_tokens(text, (dict(surface=t.surface) for t in words))
+            c = local.score(text,gold,pred,known=set(),tags=False)
+            rows.append(dict(boundary=(c["matched_boundaries"],c["predicted_boundaries"],c["gold_boundaries"]),
+                             word=(c["matched_tokens"],c["predicted_tokens"],c["gold_tokens"])))
+        scores[name] = rows
+    result = dict(outputs=diag,all={name:report(rows) for name,rows in scores.items()})
+    if a.bootstrap:
+        result["paired"] = paired(scores,[(i,i+1) for i in range(len(corpus))],a.bootstrap)
+    return result
+
+
 def accuracy(a, sample, commands, model):
+    if a.dataset in LOCAL:
+        return local_accuracy(a,sample,commands)
     source = lines(sample)
     if any(c.isspace() for s in source for c in s):
         raise ValueError("KWDLC scoring requires space-free sentences")
     raw = (model/(a.dataset+".JAG")).read_bytes()
-    gold,_,_ = inspect(raw,"full",True,source)
+    gold,_,_ = inspect(raw,"full","jagger",source)
     diag, parsed = checked_output(commands,sample,source)
-    scores = {name:[counts(g,p) for g,p in zip(gold,parsed[name,"full"])] for name in a.engines}
+    scores = {name:[counts(g,p,tags=name not in IPADIC) for g,p in zip(gold,parsed[name,"full"])]
+              for name in a.engines}
     seen = set(lines((model/"train").read_bytes()))
     fresh = []
     distinct = set()
@@ -244,15 +298,17 @@ def accuracy(a, sample, commands, model):
                 for span,t in selected.items():
                     if span in pi:
                         span_ok += 1
-                        flags=counts([t],[pi[span]])
-                        joint_ok += flags["joint"][0]
-                        pos_ok += flags["pos"][0]
-                        read_ok += flags["reading"][0]
+                        if name not in IPADIC:
+                            flags=counts([t],[pi[span]])
+                            joint_ok += flags["joint"][0]
+                            pos_ok += flags["pos"][0]
+                            read_ok += flags["reading"][0]
                 sub.append((total,span_ok,pos_ok,read_ok,joint_ok))
             total,sw,sp,sr,sj=map(sum,zip(*sub))
-            strata["absent" if is_oov else "present"]=dict(
-                gold=total, word_tp=sw, pos_tp=sp, reading_tp=sr, joint_tp=sj,
-                word_recall=sw/total if total else None, joint_recall=sj/total if total else None)
+            item = dict(gold=total, word_tp=sw, word_recall=sw/total if total else None)
+            if name not in IPADIC:
+                item.update(pos_tp=sp, reading_tp=sr, joint_tp=sj, joint_recall=sj/total if total else None)
+            strata["absent" if is_oov else "present"] = item
         by_vocab[name]=strata
     result = dict(annotation_sha256=sha(raw),outputs=diag,by_train_surface=by_vocab,
                   all={name:report(rows) for name,rows in scores.items()},
@@ -326,20 +382,39 @@ def setup(a):
             exe=a.root/"src/jagger"
             files += [exe,model/"patterns.cp2i",model/"patterns.fs",model/"patterns.da"]
             cmd=[str(exe),"-m",str(model)]
+        elif engine in MECAB:
+            exe = shutil.which(a.mecab)
+            if not exe:
+                raise FileNotFoundError(f"Cannot find MeCab executable: {a.mecab}")
+            dic = a.mecab_dic if engine=="mecab" else a.mecab_juman
+            files.append(Path(exe))
+            files.extend(dic/n for n in ("dicrc","sys.dic","char.bin","unk.dic","matrix.bin"))
+            cmd=[exe,"-r",os.devnull,"-d",str(dic)]
         elif engine in ("old","old-fast"):
             files += [a.old,a.old_dict]
             cmd=[str(a.old),"-d",str(a.old_dict),"-m","exact" if engine=="old" else "fast"]
+        elif engine in IPADIC:
+            files += [a.new, a.dictionary]
+            cmd=[str(a.new),"-d",str(a.dictionary),"-m",engine]
         else:
             files += [a.new,*a.model_file]
+            directory = Path(os.getenv("HAYATE_MODELS","models"))
             if not a.model_file:
-                files.append(Path("models",engine+".bin"))
+                files.append(directory/(engine+".bin"))
                 if "full" in a.formats:
-                    files.append(Path("models/tags.bin"))
-            cmd=[str(a.new),"-m",engine]
+                    files.append(directory/"tags.bin")
+            cmd=[str(a.new),"-M",str(directory),"-m",engine]
+        wakati = "-Owakati" if engine in MECAB else "-w"
         for fmt in a.formats:
-            table[engine,fmt]=["taskset","-c",str(a.cpu),*cmd]+(["-w"] if fmt=="wakati" else [])
+            table[engine,fmt]=["taskset","-c",str(a.cpu),*cmd]+([wakati] if fmt=="wakati" else [])
     if a.dataset in ("dev","test"):
         chunk=[model/a.dataset]
+    elif a.dataset in LOCAL:
+        chunk=[TESTS/(a.dataset+".tsv")]
+        files += [*chunk,TESTS/"accuracy.py"]
+        _, corpus = examples(a.dataset)
+        sample = "".join(text+"\n" for _,text,_ in corpus).encode()
+        return model,table,files,chunk,sample
     elif a.dataset=="mixed9":
         chunk=sorted(Path("bench/data").glob("*.txt"))
     else:
@@ -353,7 +428,7 @@ def setup(a):
 def parse():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--task",choices=("accuracy","speed"),default="accuracy")
-    p.add_argument("--dataset",default="dev",choices=["dev","test","mixed9"]+
+    p.add_argument("--dataset",default="dev",choices=["dev","test","mixed9",*LOCAL]+
                    sorted(f.stem for f in Path("bench/data").glob("*.txt")))
     p.add_argument("--engines",default="jagger,old,swift,refine",
                    help="comma separated, first engine is the reference")
@@ -363,6 +438,10 @@ def parse():
     p.add_argument("--mib",type=int,default=4)
     p.add_argument("--cpu",type=int,default=2)
     p.add_argument("--root",type=Path,default=Path(os.getenv("JAGGER_ROOT","../research/jagger-2026-12-03")))
+    p.add_argument("--mecab",default=os.getenv("MECAB_BIN","mecab"))
+    p.add_argument("--mecab-dic",type=Path,default=os.getenv("MECAB_DIC"),help="UTF-8 IPADIC directory")
+    p.add_argument("--mecab-juman",type=Path,default=os.getenv("MECAB_JUMAN"),help="UTF-8 JUMAN dictionary directory")
+    p.add_argument("--dictionary",type=Path,default=os.getenv("HAYATE_DICT","build/hayate.hyd"))
     p.add_argument("--old",type=Path,default=Path("../initial/hayate"))
     p.add_argument("--old-dict",type=Path,default=Path("build/hayate.hyd"))
     p.add_argument("--new",type=Path,default=Path("build/hayate"))
@@ -374,8 +453,12 @@ def parse():
         p.error("invalid engine name")
     if len(a.engines)!=len(set(a.engines)):
         p.error("duplicate engine")
-    if a.task=="accuracy" and (a.dataset not in ("dev","test") or a.format!="both"):
-        p.error("accuracy requires dev/test with --format both")
+    if "mecab" in a.engines and not a.mecab_dic:
+        p.error("mecab requires --mecab-dic or MECAB_DIC")
+    if "mecab-juman" in a.engines and not a.mecab_juman:
+        p.error("mecab-juman requires --mecab-juman or MECAB_JUMAN")
+    if a.task=="accuracy" and (a.dataset not in ("dev","test",*LOCAL) or a.format!="both"):
+        p.error("accuracy requires dev/test/gold/gold_holdout with --format both")
     if min(a.rounds,a.mib)<1 or a.bootstrap<0:
         p.error("invalid rounds/mib/bootstrap")
     if a.cpu not in os.sched_getaffinity(0):
@@ -387,7 +470,7 @@ def parse():
 def main():
     a=parse()
     model,commands,paths,source,raw=setup(a)
-    if a.task=="accuracy":
+    if a.task=="accuracy" and a.dataset not in LOCAL:
         paths += [model/"train",model/"train.JAG",model/(a.dataset+".JAG")]
     pre=fingerprints(paths)
     context=dict(harness_sha256=sha(Path(__file__).read_bytes()),task=a.task,dataset=a.dataset,cpu=a.cpu,engines=a.engines,

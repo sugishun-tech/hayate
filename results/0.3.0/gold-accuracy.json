@@ -1,0 +1,405 @@
+{
+  "harness_sha256": "2a4840f82aed85bdda9ffe4f53024587926794534e8334da88b26318569b7947",
+  "task": "accuracy",
+  "dataset": "gold",
+  "cpu": 2,
+  "engines": [
+    "mecab-juman",
+    "mecab",
+    "jagger",
+    "balanced"
+  ],
+  "input_files": [
+    "tests/gold.tsv"
+  ],
+  "sample_bytes": 1255,
+  "sample_sha256": "e4e6adad2cbb72a4daa4adfa3981b8b063adfc3e6da22b453eb40379cebaab81",
+  "sentences": 40,
+  "chars": 405,
+  "files": {
+    "/tmp/rivals/jagger-2026-12-03/model/kwdlc/patterns.cp2i": {
+      "bytes": 2228226,
+      "sha256": "0dbc88537f55a3195f7d2403e3c66cea7f7bd6f56b348bb2515ac473221ab7e0"
+    },
+    "/tmp/rivals/jagger-2026-12-03/model/kwdlc/patterns.da": {
+      "bytes": 14942208,
+      "sha256": "fd71befa7dd56ceb87035c8a0eb329cabc96e66c21d4a20b830c55e316effed0"
+    },
+    "/tmp/rivals/jagger-2026-12-03/model/kwdlc/patterns.fs": {
+      "bytes": 91192154,
+      "sha256": "74bc68815d8ea573e9e27599a9b64eaa857edd8823e4e2dd69ab8446400eb575"
+    },
+    "/tmp/rivals/jagger-2026-12-03/src/jagger": {
+      "bytes": 26280,
+      "sha256": "230ebe99417cffecc8da498c94fb4aef7a0c876b968113e86c3b217571967c57"
+    },
+    "/tmp/rivals/mecab-bench/dic/char.bin": {
+      "bytes": 262496,
+      "sha256": "81bba502ae48fa005a374819f15e44452eb68086a8b323ec20a044d514400832"
+    },
+    "/tmp/rivals/mecab-bench/dic/dicrc": {
+      "bytes": 693,
+      "sha256": "add6bb131a75e69478961ea59712541ace3779f7c5daa4da80d281f097c9d4d1"
+    },
+    "/tmp/rivals/mecab-bench/dic/matrix.bin": {
+      "bytes": 3463716,
+      "sha256": "ee44d7350cdcb680ebd699f83e121be1dc63310f8832d55bcb537a068177611a"
+    },
+    "/tmp/rivals/mecab-bench/dic/sys.dic": {
+      "bytes": 49199027,
+      "sha256": "572a9345ab6b798d717ddfd02b36486c18e61e4186fc6fefba43364676ebd3a5"
+    },
+    "/tmp/rivals/mecab-bench/dic/unk.dic": {
+      "bytes": 5690,
+      "sha256": "a55cbb28acef6c8b51757e176b7c158540649b6b4d9e5849785b44596017f51f"
+    },
+    "/tmp/rivals/mecab-bench/jumandic/char.bin": {
+      "bytes": 262464,
+      "sha256": "16dbdf490a9833318d962fb6ce525507794dbc583a189a4dd6695704b3bee2df"
+    },
+    "/tmp/rivals/mecab-bench/jumandic/dicrc": {
+      "bytes": 240,
+      "sha256": "9ad16aff6800cc712c20089703003084171a586ada0b2421bac315754fcbc69e"
+    },
+    "/tmp/rivals/mecab-bench/jumandic/matrix.bin": {
+      "bytes": 7038756,
+      "sha256": "72c693a2d7727d5151d7e27e4e2dbc2a467d417f3d8955a7b1d18a36479b5432"
+    },
+    "/tmp/rivals/mecab-bench/jumandic/sys.dic": {
+      "bytes": 136308720,
+      "sha256": "2991ae967f8c2814a5899428403bb74dc2caf43847c446ccb1e442f810ec19ce"
+    },
+    "/tmp/rivals/mecab-bench/jumandic/unk.dic": {
+      "bytes": 4935,
+      "sha256": "722c52733a87c79e5093d4a77090a22a3bee3413e2c0f022c5adac0f2e76f1f1"
+    },
+    "/tmp/rivals/mecab-bench/mecab-0.996/src/mecab": {
+      "bytes": 594816,
+      "sha256": "355ae5483d43cf1bff83ab4c38fc075f8b49e2323777016c318e37044b55f8c6"
+    },
+    "build/hayate": {
+      "bytes": 283880,
+      "sha256": "fb168ecfb13c583a3a31c373e045213b8bd20c641260a73c19e426389cf53018"
+    },
+    "models/balanced.bin": {
+      "bytes": 26345504,
+      "sha256": "980a79806cd8c51aff9f29215a569a228ea2bcba0b1d043a377193aeafa819e9"
+    },
+    "models/tags.bin": {
+      "bytes": 45069546,
+      "sha256": "31c85cbc46aeb0a1b9bfe3135b47e3a02030cea157eb3ba59843ce47957db242"
+    },
+    "tests/accuracy.py": {
+      "bytes": 11941,
+      "sha256": "94871d1229cb24555994d55c7e80ec08b3ea096f4e31517b5b0477847fd17e58"
+    },
+    "tests/gold.tsv": {
+      "bytes": 7342,
+      "sha256": "67672df51cbab617e07d499db7a7155d342377110d7ea3c259832fc2fe7a8f40"
+    }
+  },
+  "outputs": {
+    "mecab-juman/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/rivals/mecab-bench/mecab-0.996/src/mecab",
+        "-r",
+        "/dev/null",
+        "-d",
+        "/tmp/rivals/mecab-bench/jumandic",
+        "-Owakati"
+      ],
+      "output_bytes": 1506,
+      "output_sha256": "137d02ecb3d5e49659b65fb9c3603b9f8b6907070c9663df81dda3411c046cbc",
+      "sentences": 40,
+      "tokens": 251,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "mecab-juman/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/rivals/mecab-bench/mecab-0.996/src/mecab",
+        "-r",
+        "/dev/null",
+        "-d",
+        "/tmp/rivals/mecab-bench/jumandic"
+      ],
+      "output_bytes": 22029,
+      "output_sha256": "a72075dbb01f62759829550cb11728b53de7e99da1ae74f739edf9e1c69c151a",
+      "sentences": 40,
+      "tokens": 251,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "mecab/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/rivals/mecab-bench/mecab-0.996/src/mecab",
+        "-r",
+        "/dev/null",
+        "-d",
+        "/tmp/rivals/mecab-bench/dic",
+        "-Owakati"
+      ],
+      "output_bytes": 1506,
+      "output_sha256": "ed5caf84d360531ffcd342361dacf337344004e50473c0e9f20b608abbd0b550",
+      "sentences": 40,
+      "tokens": 251,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "mecab/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/rivals/mecab-bench/mecab-0.996/src/mecab",
+        "-r",
+        "/dev/null",
+        "-d",
+        "/tmp/rivals/mecab-bench/dic"
+      ],
+      "output_bytes": 14116,
+      "output_sha256": "b1b36630502ed9dfe71ecb8d5d139af6f4b74c1bba6f1438940ab2d3cc963234",
+      "sentences": 40,
+      "tokens": 251,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "jagger/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/rivals/jagger-2026-12-03/src/jagger",
+        "-m",
+        "/tmp/rivals/jagger-2026-12-03/model/kwdlc",
+        "-w"
+      ],
+      "output_bytes": 1465,
+      "output_sha256": "9bb778c60c09170f04fbc9761335addc11eefd0bf12a7f1eeeb90c3ee5e22fc8",
+      "sentences": 40,
+      "tokens": 250,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "jagger/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/rivals/jagger-2026-12-03/src/jagger",
+        "-m",
+        "/tmp/rivals/jagger-2026-12-03/model/kwdlc"
+      ],
+      "output_bytes": 14102,
+      "output_sha256": "523a9fee535ceb18586f4e4e6608c568a349f496f6890dae1eb08b06ba4e3766",
+      "sentences": 40,
+      "tokens": 250,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "balanced/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "balanced",
+        "-w"
+      ],
+      "output_bytes": 1466,
+      "output_sha256": "0b290d56c20e64f1b9bcf8d7063383ba3d3804de62ae0980458d2cf35b1ad80e",
+      "sentences": 40,
+      "tokens": 251,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "balanced/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "balanced"
+      ],
+      "output_bytes": 9374,
+      "output_sha256": "24b062eafb1a8360b578726cbfe8cf77a0ce8184b2b9cacd13724a4361ea174e",
+      "sentences": 40,
+      "tokens": 251,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    }
+  },
+  "all": {
+    "mecab-juman": {
+      "boundary": {
+        "tp": 204,
+        "pred": 211,
+        "gold": 222,
+        "precision": 0.966824644549763,
+        "recall": 0.918918918918919,
+        "f1": 0.9422632794457275
+      },
+      "word": {
+        "tp": 221,
+        "pred": 251,
+        "gold": 262,
+        "precision": 0.8804780876494024,
+        "recall": 0.8435114503816794,
+        "f1": 0.8615984405458089
+      },
+      "word_sentence": {
+        "correct": 24,
+        "total": 40,
+        "accuracy": 0.6
+      }
+    },
+    "mecab": {
+      "boundary": {
+        "tp": 205,
+        "pred": 211,
+        "gold": 222,
+        "precision": 0.9715639810426541,
+        "recall": 0.9234234234234234,
+        "f1": 0.9468822170900693
+      },
+      "word": {
+        "tp": 236,
+        "pred": 251,
+        "gold": 262,
+        "precision": 0.9402390438247012,
+        "recall": 0.9007633587786259,
+        "f1": 0.9200779727095516
+      },
+      "word_sentence": {
+        "correct": 33,
+        "total": 40,
+        "accuracy": 0.825
+      }
+    },
+    "jagger": {
+      "boundary": {
+        "tp": 199,
+        "pred": 210,
+        "gold": 222,
+        "precision": 0.9476190476190476,
+        "recall": 0.8963963963963963,
+        "f1": 0.9212962962962963
+      },
+      "word": {
+        "tp": 211,
+        "pred": 250,
+        "gold": 262,
+        "precision": 0.844,
+        "recall": 0.8053435114503816,
+        "f1": 0.82421875
+      },
+      "word_sentence": {
+        "correct": 21,
+        "total": 40,
+        "accuracy": 0.525
+      }
+    },
+    "balanced": {
+      "boundary": {
+        "tp": 199,
+        "pred": 211,
+        "gold": 222,
+        "precision": 0.943127962085308,
+        "recall": 0.8963963963963963,
+        "f1": 0.9191685912240185
+      },
+      "word": {
+        "tp": 212,
+        "pred": 251,
+        "gold": 262,
+        "precision": 0.8446215139442231,
+        "recall": 0.8091603053435115,
+        "f1": 0.8265107212475633
+      },
+      "word_sentence": {
+        "correct": 22,
+        "total": 40,
+        "accuracy": 0.55
+      }
+    }
+  },
+  "paired": {
+    "reference": "mecab-juman",
+    "seed": 20261228,
+    "replicates": 2000,
+    "documents": 40,
+    "differences": {
+      "mecab": {
+        "boundary": {
+          "delta": 0.004618937644341736,
+          "percentile_95": [
+            -0.05104370515329426,
+            0.045092536407767
+          ]
+        },
+        "word": {
+          "delta": 0.05847953216374269,
+          "percentile_95": [
+            -0.01890413935465185,
+            0.1267213798859369
+          ]
+        }
+      },
+      "jagger": {
+        "boundary": {
+          "delta": -0.02096698314943124,
+          "percentile_95": [
+            -0.04550225387830875,
+            -0.002336541520840063
+          ]
+        },
+        "word": {
+          "delta": -0.03737969054580892,
+          "percentile_95": [
+            -0.08179559118236479,
+            -0.0021425367015762697
+          ]
+        }
+      },
+      "balanced": {
+        "boundary": {
+          "delta": -0.023094688221709014,
+          "percentile_95": [
+            -0.06451447077571582,
+            0.004951040245157912
+          ]
+        },
+        "word": {
+          "delta": -0.03508771929824561,
+          "percentile_95": [
+            -0.08910472079392284,
+            0.008849557522123908
+          ]
+        }
+      }
+    }
+  }
+}

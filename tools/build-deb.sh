@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-version=0.2.0
+version=0.3.0
 arch=$(dpkg --print-architecture)
 multi=$(dpkg-architecture -qDEB_HOST_MULTIARCH)
 stage=$(mktemp -d build/deb.XXXXXX)
@@ -25,6 +25,8 @@ gzip -n -9 -c build/ipa.tsv >"$share/ipa.tsv.gz"
 install -m644 LICENSE "$doc/copyright"
 install -m644 vendor/ipadic/COPYING "$doc/IPADIC-COPYING"
 install -m644 README.md NOTICE.md "$doc/"
+mkdir -p "$doc/docs"
+install -m644 docs/*.md "$doc/docs/"
 gzip -n -9 -c CHANGELOG.md >"$doc/changelog.gz"
 cat > "$stage/DEBIAN/control" <<CONTROL
 Package: hayate

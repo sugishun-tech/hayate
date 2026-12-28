@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "hayate.h"
+#include "../tags/tags.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,6 +10,7 @@ typedef struct {
     const hy_model *m;
     hy_mode mode;
     int wakati;
+    ht_rows *plan;
     char *buf;
     size_t cap,used;
 } Printer;
@@ -32,6 +34,19 @@ static int print_line(void *ctx,hy_text text,const hy_token *tokens,size_t count
     if (r) return r;
     for (size_t i=0;i<count;i++) {
         hy_token t=tokens[i];
+        if (p->plan) {
+            uint32_t j=t.id;
+            if (j>=p->plan->base) j=HT_HOT+(j-p->plan->base);
+            else if (j>=HT_HOT) j=0;
+            if (j<HT_HOT+HT_EXTRA && p->plan->rows[j].len) {
+                const ht_row *row=p->plan->rows+j;
+                if ((r=reserve(p,sizeof *row+4))) return r;
+                /* The next word or EOS overwrites the unused tail. */
+                memcpy(p->buf+p->used,row,sizeof *row);
+                p->used+=row->len;
+                continue;
+            }
+        }
         const char *s=text.data+t.start;
         size_t bytes=t.end-t.start;
         if (simple && i) p->buf[p->used++]=' ';
@@ -112,7 +127,7 @@ static int split_lines(Printer *p) {
     return r;
 }
 static int usage(int status) {
-    fprintf(status?stderr:stdout,"hayate 0.2.0\n"
+    fprintf(status?stderr:stdout,"hayate 0.3.0\n"
         "Usage: hayate [-d model.hyd] [-M models] [-m segment|fast|exact|full|search|point|swift|balanced|refine] [-w] < input.txt\n"
         "One UTF-8 document per line. -w prints surfaces only. Default mode: full.\n");
     return status;
@@ -161,6 +176,10 @@ int main(int argc,char **argv) {
     }
     if (r) { fprintf(stderr,"hayate: %s: %s\n",path,hy_error(r)); return 1; }
     p.m=m;
+    if (p.mode>=HY_SWIFT && p.mode<HY_SWIFT_SEG) {
+        p.plan=calloc(1,sizeof *p.plan);
+        if (p.plan) hy_prepare_rows(m,p.plan);
+    }
     if (p.mode>=HY_SWIFT_SEG) r=split_lines(&p);
     else {
         hy_stream *st=hy_stream_new(m,p.mode,print_line,&p);
@@ -176,6 +195,6 @@ int main(int argc,char **argv) {
     }
     if (fflush(stdout)) r=HY_IO;
     if (r) fprintf(stderr,"hayate: %s\n",hy_error(r));
-    hy_close(m); free(p.buf);
+    hy_close(m); free(p.buf); free(p.plan);
     return r?1:0;
 }

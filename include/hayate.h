@@ -32,6 +32,8 @@ int hy_open(const char *path, hy_model **out);
    tag file enables full morphological output. All paths refer to local files. */
 int hy_open_learned(const char *swift_path, const char *refine_path,
                     const char *balanced_path, const char *tag_path, hy_model **out);
+/* Touch all mapped model pages now, e.g. before serving requests. */
+void hy_prefault(const hy_model *m);
 void hy_close(hy_model *m);
 hy_worker *hy_new(const hy_model *m);
 void hy_free(hy_worker *w);
@@ -45,6 +47,11 @@ int hy_wakati(hy_worker *w, const char *data, size_t bytes, hy_mode mode,
               char *out,size_t capacity,size_t *written);
 int64_t hy_cost(const hy_worker *w);  /* value for exact/full/segment */
 int hy_get(const hy_model *m, uint32_t id, hy_features *out);
+/* Predecode a contiguous range starting at first. Stops at the first
+   unavailable ID or capacity, returns the number of records written. */
+size_t hy_get_range(const hy_model *m,uint32_t first,hy_features *out,size_t capacity);
+/* Write count records. Same string lifetime as hy_get. */
+int hy_get_many(const hy_model *m,const hy_token *tokens,size_t count,hy_features *out);
 /* Optional formatted suffix for the seven-column CLI, or NULL.
    Includes the leading tab and trailing LF. */
 const char *hy_suffix(const hy_model *m, uint32_t id, size_t *bytes);

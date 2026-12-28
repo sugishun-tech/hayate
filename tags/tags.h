@@ -7,7 +7,14 @@ extern "C" {
 #endif
 
 typedef struct ht_model ht_model;
+enum { HT_HOT=16384, HT_EXTRA=2048 };
+typedef struct { char data[63]; uint8_t len; } ht_row;
+typedef struct { uint32_t base; ht_row rows[HT_HOT+HT_EXTRA]; } ht_rows;
+/* The caller supplies a zero-filled plan for learned, tagged CLI output. */
+void ht_prepare_rows(const ht_model *m,ht_rows *out);
+void hy_prepare_rows(const hy_model *m,ht_rows *out);
 ht_model *ht_load(const char *path);
+void ht_prefault(const ht_model *m);
 void ht_destroy(ht_model *m);
 /* Caller owns UTF-8 bytes up to tokens[count-1].end. No sentinel required.
  * Offsets must be ordered. Only token IDs are overwritten. */

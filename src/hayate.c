@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "hayate.h"
+#include "pages.h"
 #include "../swift/swift.h"
 #include "../balanced/balanced.h"
 #include "../tags/tags.h"
@@ -12,6 +13,9 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#if defined(__x86_64__) && !defined(HY_SCALAR)
+#include <immintrin.h>
+#endif
 
 enum { OTHER, SPACE, KANJI, SYMBOL, NUMBER, ALPHA, HIRA, KATA, KNUM, GREEK, CYRILLIC, NCAT };
 #define HASHED UINT32_C(0x80000000)
@@ -27,11 +31,16 @@ _Static_assert(sizeof(Header)==32 && sizeof(Node)==16 && sizeof(Edge)==8 &&
                sizeof(Word)==8 && sizeof(Meta)==20 && sizeof(size_t)>=8,"requires 64-bit ABI");
 
 static inline uint32_t category(uint32_t c);
+typedef int (*triple_decoder)(const unsigned char *,size_t,uint32_t *,uint32_t *);
+static triple_decoder select_decoder(void);
 struct hy_model {
+    triple_decoder decode3;
     hb_model *balanced;
     hs_model *swift;
     hp_model *refine;
     ht_model *tags;
+    hs_kernel swift_fn;
+    hb_kernel balanced_fn;
     const Header *h;
     size_t size;
     const uint32_t *root;
@@ -79,8 +88,22 @@ int hy_open_learned(const char *swift_path,const char *refine_path,
         (tag_path && !(m->tags=ht_load(tag_path)))) {
         hy_close(m); return HY_MODEL;
     }
+    m->decode3=select_decoder();
+    if (m->swift) m->swift_fn=hs_select();
+    if (m->balanced) m->balanced_fn=hb_select();
     *out=m;
     return HY_OK;
+}
+void hy_prefault(const hy_model *m) {
+    if (!m) return;
+    if (m->h) hy_touch_pages(m->h,m->size);
+    hs_prefault(m->swift);
+    hb_prefault(m->balanced);
+    hp_prefault(m->refine);
+    ht_prefault(m->tags);
+}
+void hy_prepare_rows(const hy_model *m,ht_rows *out) {
+    if (m && m->tags && out) ht_prepare_rows(m->tags,out);
 }
 const char *hy_suffix(const hy_model *m,uint32_t id,size_t *bytes) {
     return m && m->tags && bytes ? ht_line(m->tags,id,bytes) : NULL;
@@ -149,6 +172,23 @@ int hy_get(const hy_model *m, uint32_t id, hy_features *out) {
     return HY_OK;
 }
 
+size_t hy_get_range(const hy_model *m,uint32_t first,hy_features *out,size_t capacity) {
+    if (!m || !out || capacity>SIZE_MAX/sizeof *out) return 0;
+    size_t n=0;
+    while (n<capacity && n<=UINT32_MAX-first && !hy_get(m,first+(uint32_t)n,out+n))
+        ++n;
+    return n;
+}
+
+int hy_get_many(const hy_model *m,const hy_token *tokens,size_t count,hy_features *out) {
+    if (!m || (count && (!tokens || !out)) || count>SIZE_MAX/sizeof *out) return HY_INVALID;
+    for (size_t i=0;i<count;i++) {
+        int r=hy_get(m,tokens[i].id,out+i);
+        if (r) return r;
+    }
+    return HY_OK;
+}
+
 typedef struct { uint32_t cp, byte, end, cat; } Char;
 typedef struct { int64_t cost; uint32_t start, word, prev, next, right; } State;
 typedef struct { int64_t cost; uint32_t row, index; } Pred;
@@ -166,10 +206,13 @@ struct hy_worker {
     size_t cc,hc,sc,oc,used,len;
     int64_t cost;
 };
+static int init_buffers(hy_worker *w);
 hy_worker *hy_new(const hy_model *m) {
     if (!m) return NULL;
     hy_worker *w=calloc(1,sizeof *w);
-    if (w) w->m=m;
+    if (!w) return NULL;
+    w->m=m;
+    if (init_buffers(w)) { hy_free(w); return NULL; }
     return w;
 }
 void hy_free(hy_worker *w) {
@@ -189,6 +232,27 @@ static void *grow(void *old, size_t *cap, size_t need, size_t unit) {
         (w)->field=tmp; \
     } \
 } while(0)
+
+/* Keep the common short-document path allocation-free from the first call.
+   Longer inputs and dense lattices still grow on demand and reuse capacity. */
+static int init_buffers(hy_worker *w) {
+    enum { BYTES=512 };
+    ENSURE(w,out,oc,BYTES);
+    if (w->m->h) {
+        ENSURE(w,chars,cc,BYTES+1);
+        ENSURE(w,head,hc,BYTES+1);
+        ENSURE(w,states,sc,2*BYTES);
+#ifndef HY_LINKED
+        ENSURE(w,incoming,ic,64);
+#endif
+    } else {
+        ENSURE(w,unicode,uc,BYTES+8);
+        ENSURE(w,offset,xc,BYTES+1);
+        ENSURE(w,cut,yc,BYTES+8);
+        memset(w->unicode,0,4*sizeof *w->unicode);
+    }
+    return HY_OK;
+}
 
 /* Bounded scalar decoder; no sentinel byte or padding required. */
 static inline unsigned decode(const unsigned char *p, size_t n, uint32_t *cp) {
@@ -482,9 +546,9 @@ static inline int label(hy_worker *w,hy_mode mode,const char *text,size_t n) {
     uint32_t *cp=w->unicode+4;
     memset(cp+n,0,4*sizeof(*cp));
     if (mode==HY_SWIFT || mode==HY_SWIFT_SEG) {
-        hs_predict(w->m->swift,cp,n,w->cut);
+        w->m->swift_fn(w->m->swift,cp,n,w->cut);
     } else if (mode==HY_BALANCED || mode==HY_BALANCED_SEG) {
-        hb_predict(w->m->balanced,cp,n,w->cut);
+        w->m->balanced_fn(w->m->balanced,cp,n,w->cut);
     } else {
         int r=hp_predict(w->m->refine,cp,n,w->cut);
         if (r) return HY_MODEL;
@@ -520,6 +584,57 @@ static inline int triples(const unsigned char *restrict p,size_t n,
     if (pos) pos[n]=(uint32_t)(3*n);
     return bad==0;
 }
+
+#if defined(__x86_64__) && !defined(HY_SCALAR)
+/* Expand 16 UTF-8 triples (48 bytes) to as many uint32_t scalars.
+   Only well-formed E3..EF sequences other than ED and U+3000 are accepted.
+   Masking both ends matters for a line ending at an unmapped page. */
+__attribute__((target("avx512f,avx512bw,avx512vbmi")))
+static int triples_wide(const unsigned char *restrict p,size_t n,
+                        uint32_t *restrict cp,uint32_t *restrict pos) {
+    const __m512i index=_mm512_setr_epi32(
+        0x00020100,0x00050403,0x00080706,0x000b0a09,
+        0x000e0d0c,0x0011100f,0x00141312,0x00171615,
+        0x001a1918,0x001d1c1b,0x00201f1e,0x00232221,
+        0x00262524,0x00292827,0x002c2b2a,0x002f2e2d);
+    __mmask16 bad=0;
+    for (size_t i=0;i<n;i+=16) {
+        unsigned len=n-i<16?(unsigned)(n-i):16;
+        __mmask16 valid=(1u<<len)-1;
+        __mmask64 read=(UINT64_C(1)<<(len*3))-1;
+        __m512i raw=_mm512_maskz_loadu_epi8(read,p+3*i);
+        __m512i v=_mm512_permutexvar_epi8(index,raw);
+        __m512i a=_mm512_and_si512(v,_mm512_set1_epi32(255));
+        __m512i cont=_mm512_and_si512(v,_mm512_set1_epi32(0xc0c000));
+        __m512i top=_mm512_slli_epi32(_mm512_and_si512(a,_mm512_set1_epi32(15)),12);
+        __m512i b=_mm512_and_si512(_mm512_srli_epi32(v,2),_mm512_set1_epi32(0xfc0));
+        __m512i c=_mm512_and_si512(_mm512_srli_epi32(v,16),_mm512_set1_epi32(63));
+        __m512i x=_mm512_ternarylogic_epi32(top,b,c,0xfe);
+        __mmask16 err=_mm512_cmpgt_epu32_mask(_mm512_sub_epi32(a,_mm512_set1_epi32(0xe3)),
+                                              _mm512_set1_epi32(12));
+        err|=_mm512_cmpeq_epi32_mask(a,_mm512_set1_epi32(0xed));
+        err|=_mm512_cmpneq_epi32_mask(cont,_mm512_set1_epi32(0x808000));
+        err|=_mm512_cmpeq_epi32_mask(x,_mm512_set1_epi32(0x3000));
+        bad|=valid&err;
+        _mm512_mask_storeu_epi32(cp+i,valid,x);
+        if (pos) {
+            __m512i offsets=_mm512_add_epi32(_mm512_set1_epi32((int)(3*i)),
+                _mm512_setr_epi32(0,3,6,9,12,15,18,21,24,27,30,33,36,39,42,45));
+            _mm512_mask_storeu_epi32(pos+i,valid,offsets);
+        }
+    }
+    if (pos) pos[n]=(uint32_t)(3*n);
+    return !bad;
+}
+#endif
+
+static triple_decoder select_decoder(void) {
+#if defined(__x86_64__) && !defined(HY_SCALAR)
+    if (__builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw") &&
+        __builtin_cpu_supports("avx512vbmi")) return triples_wide;
+#endif
+    return triples;
+}
 static int learned(hy_worker *w, const char *data,size_t bytes,hy_mode mode) {
     if ((want_tags(mode) && !w->m->tags) ||
         ((mode==HY_SWIFT || mode==HY_SWIFT_SEG) && !w->m->swift) ||
@@ -532,9 +647,8 @@ static int learned(hy_worker *w, const char *data,size_t bytes,hy_mode mode) {
     ENSURE(w,cut,yc,bytes+8);
     ENSURE(w,out,oc,bytes);
     uint32_t *cp=w->unicode+4;
-    memset(w->unicode,0,4*sizeof(*cp));
     const unsigned char *s=(const unsigned char *)data;
-    if (!(bytes%3) && triples(s,bytes/3,cp,w->offset))
+    if (!(bytes%3) && w->m->decode3(s,bytes/3,cp,w->offset))
         return label(w,mode,data,bytes/3);
     size_t n=0;
     for (size_t i=0;i<bytes;) {
@@ -616,28 +730,31 @@ int hy_wakati(hy_worker *w,const char *data,size_t bytes,hy_mode mode,
     *written=0;
     if (bytes>HY_MAX_INPUT) return HY_SIZE;
     if (want_tags(mode)) mode=(hy_mode)(mode+3);
+    if (mode>=HY_SWIFT_SEG && !w->m->decode3) return HY_MODEL;
     if (mode>=HY_SWIFT_SEG && bytes && !(bytes%3) && capacity>=bytes+bytes/3) {
         const size_t n=bytes/3;
         ENSURE(w,unicode,uc,n+8);
         ENSURE(w,cut,yc,n+8);
         uint32_t *cp=w->unicode+4;
-        if (triples((const unsigned char *)data,n,cp,NULL)) {
+        if (w->m->decode3((const unsigned char *)data,n,cp,NULL)) {
             if (mode==HY_SWIFT_SEG || mode==HY_BALANCED_SEG) {
                 if (mode==HY_SWIFT_SEG ? !w->m->swift : !w->m->balanced) return HY_MODEL;
-                memset(w->unicode,0,4*sizeof(*cp));
                 memset(cp+n,0,4*sizeof(*cp));
-                if (mode==HY_SWIFT_SEG) hs_predict(w->m->swift,cp,n,w->cut);
-                else hb_predict(w->m->balanced,cp,n,w->cut);
+                if (mode==HY_SWIFT_SEG) w->m->swift_fn(w->m->swift,cp,n,w->cut);
+                else w->m->balanced_fn(w->m->balanced,cp,n,w->cut);
             } else if (hp_predict(w->m->refine,cp,n,w->cut)) return HY_MODEL;
             w->len=0; w->cost=0;
             size_t k=0;
             /* Each provisional space is either kept or overwritten. */
-            for (size_t j=0;j<n;j++) {
-                memcpy(out+k,data+3*j,3);
-                out[k+3]=' ';
+            for (size_t j=0;j+1<n;j++) {
+                uint32_t block;
+                memcpy(&block,data+3*j,4);
+                block=(block&UINT32_C(0xffffff))|UINT32_C(0x20000000);
+                memcpy(out+k,&block,4);
                 k+=3+w->cut[j];
             }
-            *written=k-1;
+            memcpy(out+k,data+bytes-3,3);
+            *written=k+3;
             return HY_OK;
         }
     }

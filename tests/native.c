@@ -88,6 +88,22 @@ int main(int argc,char **argv) {
     assert(w);
     const hy_token *t;
     size_t n;
+    hy_prefault(m);
+    hy_prefault(NULL);
+    hy_features pair[2],first[2];
+    assert(hy_get_many(NULL,NULL,0,NULL)==HY_INVALID);
+    assert(!hy_get_many(m,NULL,0,NULL));
+    assert(!hy_get_range(m,UINT32_MAX,pair,2));
+    assert(hy_get_range(m,0,first,2)==2);
+    const hy_token ids[]={{0,1,0},{1,2,1}};
+    assert(!hy_get_many(m,ids,2,pair) && pair[1].lemma==first[1].lemma);
+    assert(hy_get_many(m,ids,SIZE_MAX,pair)==HY_INVALID);
+    assert(hy_get_many(m,NULL,1,pair)==HY_INVALID);
+#ifdef COUNT_ALLOCATIONS
+    size_t cold=allocations;
+    exercise(w,m,"東京都で働く",strlen("東京都で働く"),HY_FULL,1);
+    assert(cold==allocations);
+#endif
     const char *bad[]={"\xc0\xaf","\xc1\x81","\xf4\x90\x80\x80","\xf5\x80\x80\x80",
                        "\xed\xa0\x80","\xe0\x80\xbf","\xf0\x80\x80\xaf","\xe3\x81","\x80"};
     for (size_t i=0;i<sizeof bad/sizeof *bad;i++) {
