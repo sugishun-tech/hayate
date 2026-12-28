@@ -4,8 +4,8 @@ BASE = -std=c17 -Wall -Wextra -Wpedantic -Iinclude -pthread
 PYTHON ?= python3
 export PYTHONUTF8 = 1
 export PYTHONDONTWRITEBYTECODE = 1
-CORE = src/hayate.c src/io.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c
-HEADER = src/pages.h include/hayate.h swift/swift.h swift/table.h balanced/balanced.h balanced/table.h tags/tags.h precision/internal.h precision/precision.h
+CORE = src/hayate.c src/io.c src/practical.c src/spans.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c
+HEADER = src/pages.h src/modes.h src/utf8.h src/spans.h src/practical.h include/hayate.h swift/swift.h swift/table.h balanced/balanced.h balanced/table.h tags/tags.h precision/internal.h precision/precision.h
 IPA = vendor/ipadic
 DICT = build/hayate.hyd
 .PHONY: all mini test clean check bench deb sanitize tsan fuzz profile perf
@@ -67,6 +67,7 @@ test check: all mini build/test build/learned-test build/learned-scalar build/ta
 	build/learned-scalar 2000
 	$(PYTHON) bench/race/check.py
 	PYTHONPATH=python $(PYTHON) tests/test_learned.py
+	PYTHONPATH=python $(PYTHON) tests/test_practical.py
 	PYTHONPATH=python $(PYTHON) tests/test_preload.py
 	build/test $(DICT) 10000
 	PYTHONPATH=python $(PYTHON) tests/test_api.py

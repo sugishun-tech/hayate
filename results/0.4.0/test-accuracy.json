@@ -1,0 +1,546 @@
+{
+  "harness_sha256": "883dc40bc7f42a870f6cac563c16f103a103851f43b515a2a643f9f0d508f9e6",
+  "task": "accuracy",
+  "dataset": "test",
+  "cpu": 2,
+  "engines": [
+    "refine",
+    "practical"
+  ],
+  "input_files": [
+    "../research/jagger-2026-12-03/model/kwdlc/test"
+  ],
+  "sample_bytes": 197279,
+  "sample_sha256": "3cb38a4332546779b139e372ddd8cd61657a686539648206a652b88b1871a302",
+  "sentences": 2195,
+  "chars": 65028,
+  "files": {
+    "../research/jagger-2026-12-03/model/kwdlc/test.JAG": {
+      "bytes": 1856200,
+      "sha256": "d2003b07a351f96519e7a5a990be7537b51a34cb3d9be1b62e3de478447d6d29"
+    },
+    "../research/jagger-2026-12-03/model/kwdlc/train": {
+      "bytes": 1072602,
+      "sha256": "8315f434645ba7d60a0130720f7b259a07bc9b7ce357b015e4bca90192f7158f"
+    },
+    "../research/jagger-2026-12-03/model/kwdlc/train.JAG": {
+      "bytes": 10052967,
+      "sha256": "98905dc44586ef8a8e1869c991be617efdeaa0bb236d4d3cc54a8c2ff498edc2"
+    },
+    "build/hayate": {
+      "bytes": 380664,
+      "sha256": "afd6b1c6a51e5dc694d95d586f29466ab459e9b366343e71a3510f2b0662aeea"
+    },
+    "models/refine.bin": {
+      "bytes": 6244784,
+      "sha256": "aadd593e909f015a1e9eef72d02739c8bdb1fb40592cdf26bf5148e9abdefea8"
+    },
+    "models/tags.bin": {
+      "bytes": 45069546,
+      "sha256": "31c85cbc46aeb0a1b9bfe3135b47e3a02030cea157eb3ba59843ce47957db242"
+    }
+  },
+  "annotation_sha256": "d2003b07a351f96519e7a5a990be7537b51a34cb3d9be1b62e3de478447d6d29",
+  "outputs": {
+    "refine/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "refine",
+        "-w"
+      ],
+      "output_bytes": 230954,
+      "output_sha256": "e4a7d61758b18579b3fe8106b022a3448e68ca8cb0ac1acec2e28c1557f3ed15",
+      "sentences": 2195,
+      "tokens": 35870,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "refine/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "refine"
+      ],
+      "output_bytes": 1470771,
+      "output_sha256": "1bbfab3c2ec430f278720842859e3257151282ca58699427c0fc5ed4eaa5f9ea",
+      "sentences": 2195,
+      "tokens": 35870,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "practical/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "practical",
+        "-w"
+      ],
+      "output_bytes": 230976,
+      "output_sha256": "0db55c0fc1acb026802c45dc249ad28459d397ec8a547b31094447ae77a10d26",
+      "sentences": 2195,
+      "tokens": 35892,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "practical/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "practical"
+      ],
+      "output_bytes": 1472136,
+      "output_sha256": "0839867a95e26a2b1426283b98a98e59bd5fa4b15d2a3f4276842311caf5e858",
+      "sentences": 2195,
+      "tokens": 35892,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    }
+  },
+  "by_train_surface": {
+    "refine": {
+      "present": {
+        "gold": 33849,
+        "word_tp": 33448,
+        "word_recall": 0.9881532689296582,
+        "pos_tp": 33110,
+        "reading_tp": 33110,
+        "joint_tp": 32780,
+        "joint_recall": 0.9684185648025052
+      },
+      "absent": {
+        "gold": 2020,
+        "word_tp": 1747,
+        "word_recall": 0.8648514851485148,
+        "pos_tp": 1702,
+        "reading_tp": 1553,
+        "joint_tp": 1506,
+        "joint_recall": 0.7455445544554455
+      }
+    },
+    "practical": {
+      "present": {
+        "gold": 33849,
+        "word_tp": 33503,
+        "word_recall": 0.9897781322934208,
+        "pos_tp": 33164,
+        "reading_tp": 33168,
+        "joint_tp": 32838,
+        "joint_recall": 0.9701320570770186
+      },
+      "absent": {
+        "gold": 2020,
+        "word_tp": 1748,
+        "word_recall": 0.8653465346534653,
+        "pos_tp": 1705,
+        "reading_tp": 1555,
+        "joint_tp": 1510,
+        "joint_recall": 0.7475247524752475
+      }
+    }
+  },
+  "all": {
+    "refine": {
+      "boundary": {
+        "tp": 33427,
+        "pred": 33675,
+        "gold": 33674,
+        "precision": 0.9926354862657758,
+        "recall": 0.9926649640672329,
+        "f1": 0.9926502249476606
+      },
+      "word": {
+        "tp": 35195,
+        "pred": 35870,
+        "gold": 35869,
+        "precision": 0.9811820462782269,
+        "recall": 0.9812094008754078,
+        "f1": 0.9811957233861638
+      },
+      "pos": {
+        "tp": 34812,
+        "pred": 35870,
+        "gold": 35869,
+        "precision": 0.9705045999442431,
+        "recall": 0.9705316568624718,
+        "f1": 0.9705181282147786
+      },
+      "lemma": {
+        "tp": 34966,
+        "pred": 35870,
+        "gold": 35869,
+        "precision": 0.9747978812378032,
+        "recall": 0.9748250578493964,
+        "f1": 0.9748114693541867
+      },
+      "reading": {
+        "tp": 34663,
+        "pred": 35870,
+        "gold": 35869,
+        "precision": 0.966350710900474,
+        "recall": 0.9663776520114863,
+        "f1": 0.9663641812682083
+      },
+      "inflection": {
+        "tp": 34930,
+        "pred": 35870,
+        "gold": 35869,
+        "precision": 0.9737942570393087,
+        "recall": 0.9738214056706348,
+        "f1": 0.9738078311657536
+      },
+      "joint": {
+        "tp": 34286,
+        "pred": 35870,
+        "gold": 35869,
+        "precision": 0.9558405352662392,
+        "recall": 0.9558671833616772,
+        "f1": 0.9558538591282287
+      },
+      "reading_raw": {
+        "tp": 34660,
+        "pred": 35870,
+        "gold": 35869,
+        "precision": 0.9662670755505994,
+        "recall": 0.9662940143299228,
+        "f1": 0.9662805447525056
+      },
+      "active_inflection": {
+        "tp": 7980,
+        "pred": 8228,
+        "gold": 8252,
+        "precision": 0.9698590179873602,
+        "recall": 0.9670382937469705,
+        "f1": 0.9684466019417476
+      },
+      "word_sentence": {
+        "correct": 1821,
+        "total": 2195,
+        "accuracy": 0.8296127562642369
+      },
+      "joint_sentence": {
+        "correct": 1307,
+        "total": 2195,
+        "accuracy": 0.5954441913439635
+      }
+    },
+    "practical": {
+      "boundary": {
+        "tp": 33450,
+        "pred": 33697,
+        "gold": 33674,
+        "precision": 0.99266997062053,
+        "recall": 0.9933479836075311,
+        "f1": 0.9930088613795253
+      },
+      "word": {
+        "tp": 35251,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9821408670455812,
+        "recall": 0.9827706375979258,
+        "f1": 0.9824556513983919
+      },
+      "pos": {
+        "tp": 34869,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9714978268137746,
+        "recall": 0.9721207728121777,
+        "f1": 0.9718091999832779
+      },
+      "lemma": {
+        "tp": 35025,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9758441992644601,
+        "recall": 0.9764699322534779,
+        "f1": 0.9761569654826437
+      },
+      "reading": {
+        "tp": 34723,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9674300679817229,
+        "recall": 0.9680504056427556,
+        "f1": 0.9677401374005379
+      },
+      "inflection": {
+        "tp": 34988,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9748133288755154,
+        "recall": 0.9754384008475285,
+        "f1": 0.9751257646911274
+      },
+      "joint": {
+        "tp": 34348,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.95698205728296,
+        "recall": 0.9575956954473221,
+        "f1": 0.957288778027062
+      },
+      "reading_raw": {
+        "tp": 34720,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9673464838961329,
+        "recall": 0.9679667679611921,
+        "f1": 0.9676565265255501
+      },
+      "active_inflection": {
+        "tp": 7997,
+        "pred": 8252,
+        "gold": 8252,
+        "precision": 0.9690984003877848,
+        "recall": 0.9690984003877848,
+        "f1": 0.9690984003877848
+      },
+      "word_sentence": {
+        "correct": 1847,
+        "total": 2195,
+        "accuracy": 0.8414578587699316
+      },
+      "joint_sentence": {
+        "correct": 1331,
+        "total": 2195,
+        "accuracy": 0.606378132118451
+      }
+    }
+  },
+  "overlap_train_sentences": 20,
+  "unseen_unique_sentences": 2168,
+  "unseen_unique": {
+    "refine": {
+      "boundary": {
+        "tp": 33285,
+        "pred": 33530,
+        "gold": 33530,
+        "precision": 0.9926931106471816,
+        "recall": 0.9926931106471816,
+        "f1": 0.9926931106471816
+      },
+      "word": {
+        "tp": 35029,
+        "pred": 35698,
+        "gold": 35698,
+        "precision": 0.9812594543111659,
+        "recall": 0.9812594543111659,
+        "f1": 0.9812594543111659
+      },
+      "pos": {
+        "tp": 34648,
+        "pred": 35698,
+        "gold": 35698,
+        "precision": 0.9705865874838927,
+        "recall": 0.9705865874838927,
+        "f1": 0.9705865874838927
+      },
+      "lemma": {
+        "tp": 34802,
+        "pred": 35698,
+        "gold": 35698,
+        "precision": 0.9749005546529217,
+        "recall": 0.9749005546529217,
+        "f1": 0.9749005546529217
+      },
+      "reading": {
+        "tp": 34501,
+        "pred": 35698,
+        "gold": 35698,
+        "precision": 0.9664687097316377,
+        "recall": 0.9664687097316377,
+        "f1": 0.9664687097316377
+      },
+      "inflection": {
+        "tp": 34765,
+        "pred": 35698,
+        "gold": 35698,
+        "precision": 0.9738640820214017,
+        "recall": 0.9738640820214017,
+        "f1": 0.9738640820214017
+      },
+      "joint": {
+        "tp": 34125,
+        "pred": 35698,
+        "gold": 35698,
+        "precision": 0.9559359067734887,
+        "recall": 0.9559359067734887,
+        "f1": 0.9559359067734887
+      },
+      "reading_raw": {
+        "tp": 34498,
+        "pred": 35698,
+        "gold": 35698,
+        "precision": 0.966384671410163,
+        "recall": 0.966384671410163,
+        "f1": 0.966384671410163
+      },
+      "active_inflection": {
+        "tp": 7937,
+        "pred": 8183,
+        "gold": 8208,
+        "precision": 0.9699376756690701,
+        "recall": 0.9669834307992202,
+        "f1": 0.9684583002867427
+      },
+      "word_sentence": {
+        "correct": 1797,
+        "total": 2168,
+        "accuracy": 0.8288745387453874
+      },
+      "joint_sentence": {
+        "correct": 1287,
+        "total": 2168,
+        "accuracy": 0.5936346863468634
+      }
+    },
+    "practical": {
+      "boundary": {
+        "tp": 33308,
+        "pred": 33553,
+        "gold": 33530,
+        "precision": 0.9926981193931989,
+        "recall": 0.9933790635252013,
+        "f1": 0.9930384747253402
+      },
+      "word": {
+        "tp": 35084,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9821673525377229,
+        "recall": 0.9828001568715334,
+        "f1": 0.9824836528094765
+      },
+      "pos": {
+        "tp": 34704,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9715293524817334,
+        "recall": 0.972155302818085,
+        "f1": 0.971842226858399
+      },
+      "lemma": {
+        "tp": 34860,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.975896531452087,
+        "recall": 0.9765252955347639,
+        "f1": 0.9762108122488413
+      },
+      "reading": {
+        "tp": 34560,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9674981103552532,
+        "recall": 0.9681214633873046,
+        "f1": 0.9678096864979907
+      },
+      "inflection": {
+        "tp": 34822,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9748327314464881,
+        "recall": 0.975460810129419,
+        "f1": 0.9751466696537336
+      },
+      "joint": {
+        "tp": 34186,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9570280787212004,
+        "recall": 0.9576446859768054,
+        "f1": 0.9573362830619303
+      },
+      "reading_raw": {
+        "tp": 34557,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9674141261442849,
+        "recall": 0.96803742506583,
+        "f1": 0.9677256752404823
+      },
+      "active_inflection": {
+        "tp": 7954,
+        "pred": 8207,
+        "gold": 8208,
+        "precision": 0.9691726574875107,
+        "recall": 0.9690545808966862,
+        "f1": 0.9691136155954919
+      },
+      "word_sentence": {
+        "correct": 1822,
+        "total": 2168,
+        "accuracy": 0.8404059040590406
+      },
+      "joint_sentence": {
+        "correct": 1310,
+        "total": 2168,
+        "accuracy": 0.6042435424354243
+      }
+    }
+  },
+  "paired": {
+    "reference": "refine",
+    "seed": 20261228,
+    "replicates": 2000,
+    "documents": 700,
+    "differences": {
+      "practical": {
+        "boundary": {
+          "delta": 0.0003586364318646229,
+          "percentile_95": [
+            -5.9472997106069236e-05,
+            0.000715515737565231
+          ]
+        },
+        "word": {
+          "delta": 0.0012599280122280732,
+          "percentile_95": [
+            0.0004257102818163716,
+            0.0020046932665207517
+          ]
+        },
+        "pos": {
+          "delta": 0.0012910717684992967,
+          "percentile_95": [
+            0.0004900005298378307,
+            0.0020435108870954233
+          ]
+        },
+        "joint": {
+          "delta": 0.0014349188988332928,
+          "percentile_95": [
+            0.0007830744820815916,
+            0.002108243325341319
+          ]
+        }
+      }
+    }
+  }
+}

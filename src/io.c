@@ -34,7 +34,7 @@ static void *process(void *p) {
 int hy_batch(const hy_model *m, const hy_text *in, hy_output *out,
              size_t docs, hy_mode mode, unsigned threads) {
     if (!m || (docs && (!in || !out)) || threads<1 || threads>256 ||
-        docs>SIZE_MAX/sizeof(hy_output) || (unsigned)mode>HY_BALANCED_SEG) return HY_INVALID;
+        docs>SIZE_MAX/sizeof(hy_output) || (unsigned)mode>HY_PRACTICAL_SEG) return HY_INVALID;
     if (!docs) return HY_OK;
     if (threads>docs) threads=(unsigned)docs;
     Job j={m,in,out,docs,mode,0};
@@ -55,7 +55,7 @@ struct hy_stream {
     int finished;
 };
 hy_stream *hy_stream_new(const hy_model *m, hy_mode mode, hy_sink sink, void *ctx) {
-    if (!m || (unsigned)mode>HY_BALANCED_SEG || !sink) return NULL;
+    if (!m || (unsigned)mode>HY_PRACTICAL_SEG || !sink) return NULL;
     hy_stream *s=calloc(1,sizeof *s);
     if (!s) return NULL;
     s->w=hy_new(m);

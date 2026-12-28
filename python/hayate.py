@@ -3,6 +3,7 @@ Use batch(..., threads=N) to run the native parallel implementation.
 """
 import ctypes as C
 import os
+import re
 from pathlib import Path
 from threading import RLock
 
@@ -14,8 +15,11 @@ _default = _root / "build" / "hayate.hyd" if _local.exists() else "/usr/share/ha
 _size, _ptr, _str, _int, _u = C.c_size_t, C.c_void_p, C.c_char_p, C.c_int, C.c_uint32
 _base_modes = ("segment", "fast", "exact", "full", "search", "point")
 _learned = ("swift", "refine", "balanced")  # hy_open_learned argument order
-_segment = {mode: mode + "-segment" for mode in _learned}
-_modes = (*_base_modes, *_learned, *_segment.values())  # hy_mode enum order
+_segment = {mode: mode + "-segment" for mode in (*_learned, "practical")}
+# Append new modes after the existing C enum values.
+_modes = (*_base_modes, *_learned, *(_segment[m] for m in _learned),
+          "practical", _segment["practical"])
+_key_changes = re.compile(r"[A-Z\u3099\u309a\uff01-\uff9f]").search
 _mode_id = {mode: i for i, mode in enumerate(_modes)}
 _fields = ("lemma", "pos", "reading", "ctype", "cform")
 _offsets = frozenset(("segment", "point", *_segment.values()))
@@ -42,6 +46,7 @@ def _bind(name, result, *args):
 
 _open = _bind("open",_int,_str,C.POINTER(_ptr))
 _open_learned = _bind("open_learned",_int,_str,_str,_str,_str,C.POINTER(_ptr))
+_open_with_user = _bind("open_learned_with_user",_int,_str,_str,_str,_str,_str,C.POINTER(_ptr))
 _kana = _bind("kana_reading",_int,_str,_size,_ptr,_size)
 _close = _bind("close",None,_ptr)
 _prefault = _bind("prefault",None,_ptr)
@@ -55,6 +60,8 @@ _get_many = _bind("get_many",_int,_ptr,C.POINTER(_Token),_size,C.POINTER(_Featur
 _wakati = _bind("wakati",_int,_ptr,_str,_size,_int,_ptr,_size,C.POINTER(_size))
 _batch = _bind("batch",_int,_ptr,C.POINTER(_Text),C.POINTER(_Output),_size,_int,_u)
 _key = _bind("key_n",_int,_str,_size,_ptr,_size,C.POINTER(_size))
+_practical_key = _bind("practical_key_n",_int,_str,_size,_ptr,_size,C.POINTER(_size))
+
 
 def _check(code):
     if code:
@@ -74,20 +81,26 @@ def _metadata(ident, f):
 
 
 class Analyzer:
-    """Open the dictionary and all installed learned models up front."""
+    """Preload installed models and choose a default for all four methods.
+    user_dictionary is an optional standalone .hyd for practical.
+    """
 
-    def __init__(self, dictionary=None, *, models=None):
+    def __init__(self, dictionary=None, *, models=None, mode="full", user_dictionary=None):
         self._lock = RLock()
         self._owners = []
         self._engines = {}
         self._last = None
+        if mode not in _mode_id:
+            raise ValueError(f"unknown mode: {mode!r}")
+        self._default_mode = mode
         base = _root / "models" if _local.exists() else Path("/usr/share/hayate/models")
         directory = Path(models if models is not None else os.getenv("HAYATE_MODELS", base))
         if "\x00" in str(directory):
             raise ValueError("NUL in model path")
         self._paths = {k: os.fsencode(directory / (k + ".bin")) for k in (*_learned, "tags")}
         path = os.fsencode(dictionary if dictionary is not None else os.getenv("HAYATE_DICT", _default))
-        if b"\0" in path:
+        self._user = os.fsencode(user_dictionary) if user_dictionary is not None else None
+        if b"\0" in path or (self._user is not None and b"\0" in self._user):
             raise ValueError("NUL in dictionary path")
 
         # All calls on this instance are serialized, so the C output slots and
@@ -106,8 +119,12 @@ class Analyzer:
             engine = self._adopt(self._m)
             self._engines = dict.fromkeys(_base_modes, engine)
             keys = [k for k in _learned if os.path.isfile(self._paths[k])]
+            with_tags = os.path.isfile(self._paths["tags"])
+            if self._user is not None and ("refine" not in keys or not with_tags):
+                raise ValueError("user_dictionary requires refine.bin and tags.bin")
             if keys:
-                self._load(keys, os.path.isfile(self._paths["tags"]))
+                self._load(keys, with_tags)
+            self._engine(mode)
         except BaseException:
             self.close()
             raise
@@ -144,8 +161,14 @@ class Analyzer:
         model = _ptr()
         paths = [self._paths[k] if k in keys else None for k in _learned]
         tags = self._paths["tags"] if with_tags else None
-        _check(_open_learned(*paths, tags, C.byref(model)))
+        practical = "refine" in keys and with_tags
+        if practical and self._user is not None:
+            _check(_open_with_user(*paths, tags, self._user, C.byref(model)))
+        else:
+            _check(_open_learned(*paths, tags, C.byref(model)))
         engine = self._adopt(model)
+        if practical:
+            self._engines["practical"] = self._engines["practical-segment"] = engine
         for k in keys:
             self._engines[_segment[k]] = engine
             if with_tags:
@@ -182,7 +205,10 @@ class Analyzer:
                 raise ValueError(f"unknown mode: {mode!r}")
             # Partial installations may acquire a missing file after opening.
             # A complete installation never enters this branch.
-            self._load((mode.partition("-")[0],), mode in _learned)
+            if mode in ("practical", "practical-segment"):
+                self._load(("refine",), True)
+            else:
+                self._load((mode.partition("-")[0],), mode in _learned)
         return self._engines[mode]
 
     def _buffer(self, size):
@@ -217,23 +243,29 @@ class Analyzer:
             _, unknown, lemma, pos, reading, ctype, cform = fields
             raw = data[lo:hi]
             word = raw.decode()
-            if unknown and mode in _learned:
+            key = raw
+            if mode == "search" or (mode == "practical" and _key_changes(word)):
                 buf = self._buffer(len(raw) + 1)
-                if not _kana(raw, len(raw), buf, len(buf)):
+                normalize = _practical_key if mode == "practical" else _key
+                _check(normalize(raw, len(raw), buf, len(buf), self._written_out))
+                key = buf[:self._written.value]
+            if unknown and mode in _segment:
+                source = key
+                buf = self._buffer(len(source) + 1)
+                if not _kana(source, len(source), buf, len(buf)):
                     reading = buf.value.decode()
             row = {"start": lo, "end": hi, "surface": word, "unknown": unknown,
                    "lemma": word if unknown or lemma == "*" else lemma,
                    "pos": pos, "reading": reading, "ctype": ctype, "cform": cform}
-            if mode == "search":
-                buf = self._buffer(len(raw) + 1)
-                _check(_key(raw, len(raw), buf, len(buf), self._written_out))
-                row["key"] = buf[:self._written.value].decode()
+            if mode in ("search", "practical"):
+                row["key"] = word if key is raw else key.decode()
             result.append(row)
         return result
 
-    def analyze(self, text, mode="full"):
+    def analyze(self, text, mode=None):
         """Return records with half-open UTF-8 byte offsets. segment/point return offsets only."""
         data = _utf8(text)
+        mode = self._default_mode if mode is None else mode
         with self._lock:
             engine = self._engine(mode)
             worker = engine[1]
@@ -249,9 +281,10 @@ class Analyzer:
             self._require_open()
             return _cost(self._last) if self._last else 0
 
-    def wakati(self, text, mode="segment"):
+    def wakati(self, text, mode=None):
         """Return surfaces directly, without materializing Python token records."""
         data = _utf8(text)
+        mode = self._default_mode if mode is None else mode
         mode = _segment.get(mode, mode)
         with self._lock:
             _, worker, _ = self._engine(mode)
@@ -266,7 +299,8 @@ class Analyzer:
             n = self._written.value
             return buf[:n].decode().split(" ") if n else []
 
-    def batch(self,texts,mode="full",threads=1):
+    def batch(self,texts,mode=None,threads=1):
+        mode = self._default_mode if mode is None else mode
         if not isinstance(threads,int) or not 1 <= threads <= 256:
             raise ValueError("threads must be in 1..256")
         data = [_utf8(t) for t in texts]
@@ -283,7 +317,7 @@ class Analyzer:
                 results.append(self._decode(engine,d,r.tokens,r.count,mode))
             return results
 
-    def stream(self,chunks,mode="full"):
+    def stream(self,chunks,mode=None):
         """Iterate newline-delimited texts. Arbitrary byte splits are allowed."""
         tail = bytearray()
         for chunk in chunks:

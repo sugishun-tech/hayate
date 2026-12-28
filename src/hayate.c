@@ -1,6 +1,10 @@
 #define _POSIX_C_SOURCE 200809L
 #include "hayate.h"
 #include "pages.h"
+#include "utf8.h"
+#include "modes.h"
+#include "practical.h"
+#include "spans.h"
 #include "../swift/swift.h"
 #include "../balanced/balanced.h"
 #include "../tags/tags.h"
@@ -19,6 +23,7 @@
 
 enum { OTHER, SPACE, KANJI, SYMBOL, NUMBER, ALPHA, HIRA, KATA, KNUM, GREEK, CYRILLIC, NCAT };
 #define HASHED UINT32_C(0x80000000)
+#define USER_ID UINT32_C(0x80000000)
 #define NONE UINT32_MAX
 #define HY_MAX_INPUT (INT32_MAX-1)
 
@@ -39,6 +44,7 @@ struct hy_model {
     hs_model *swift;
     hp_model *refine;
     ht_model *tags;
+    hy_model *user;
     hs_kernel swift_fn;
     hb_kernel balanced_fn;
     const Header *h;
@@ -60,8 +66,9 @@ const char *hy_error(int code) {
     return (unsigned)code<sizeof err/sizeof *err ? err[code] : "callback failed";
 }
 int hy_parse_mode(const char *name, hy_mode *mode) {
-    static const char *const names[]={"segment","fast","exact","full","search","point","swift","refine","balanced","swift-segment","refine-segment","balanced-segment"};
-    if (name && mode) for (int i=0;i<=HY_BALANCED_SEG;i++) {
+    static const char *const names[]={"segment","fast","exact","full","search","point","swift","refine","balanced","swift-segment","refine-segment","balanced-segment",
+                                      "practical","practical-segment"};
+    if (name && mode) for (int i=0;i<=HY_PRACTICAL_SEG;i++) {
         if (!strcmp(name,names[i])) { *mode=(hy_mode)i; return HY_OK; }
     }
     return HY_INVALID;
@@ -73,12 +80,19 @@ void hy_close(hy_model *m) {
         hb_destroy(m->balanced);
         hp_destroy(m->refine);
         ht_destroy(m->tags);
+        hy_close(m->user);
         free(m);
     }
 }
 int hy_open_learned(const char *swift_path,const char *refine_path,
                     const char *balanced_path,const char *tag_path,hy_model **out) {
-    if (!out || (!swift_path && !refine_path && !balanced_path)) return HY_INVALID;
+    return hy_open_learned_with_user(swift_path,refine_path,balanced_path,tag_path,NULL,out);
+}
+int hy_open_learned_with_user(const char *swift_path,const char *refine_path,
+                    const char *balanced_path,const char *tag_path,
+                    const char *user_path,hy_model **out) {
+    if (!out || (!swift_path && !refine_path && !balanced_path) ||
+        (user_path && (!refine_path || !tag_path))) return HY_INVALID;
     *out=NULL;
     hy_model *m=calloc(1,sizeof *m);
     if (!m) return HY_NOMEM;
@@ -87,6 +101,13 @@ int hy_open_learned(const char *swift_path,const char *refine_path,
         (balanced_path && !(m->balanced=hb_load(balanced_path))) ||
         (tag_path && !(m->tags=ht_load(tag_path)))) {
         hy_close(m); return HY_MODEL;
+    }
+    if (user_path) {
+        int r=hy_open(user_path,&m->user);
+        /* HTAG checks that its own IDs never use the high bit. */
+        if (r || m->user->h->ipa || m->user->h->words>=USER_ID) {
+            hy_close(m); return r ? r : HY_MODEL;
+        }
     }
     m->decode3=select_decoder();
     if (m->swift) m->swift_fn=hs_select();
@@ -101,6 +122,7 @@ void hy_prefault(const hy_model *m) {
     hb_prefault(m->balanced);
     hp_prefault(m->refine);
     ht_prefault(m->tags);
+    if (m->user) hy_prefault(m->user);
 }
 void hy_prepare_rows(const hy_model *m,ht_rows *out) {
     if (m && m->tags && out) ht_prepare_rows(m->tags,out);
@@ -164,6 +186,7 @@ int hy_open(const char *path, hy_model **out) {
 }
 int hy_get(const hy_model *m, uint32_t id, hy_features *out) {
     if (!m || !out || id==NONE) return HY_INVALID;
+    if (m->user && (id&USER_ID)) return hy_get(m->user,id&~USER_ID,out);
     if (m->tags) return ht_get(m->tags,id,out);
     if (!m->h || id>=m->h->words) return HY_INVALID;
     const uint32_t *p=m->meta[id].off;
@@ -196,6 +219,9 @@ struct hy_worker {
     const hy_model *m;
     uint32_t *unicode,*offset;
     uint8_t *cut;
+    int32_t *scores;
+    hy_token *overrides;
+    size_t score_cap,override_cap;
     size_t uc,xc,yc;
     Char *chars;
     uint32_t *head;
@@ -216,7 +242,9 @@ hy_worker *hy_new(const hy_model *m) {
     return w;
 }
 void hy_free(hy_worker *w) {
-    if (w) { free(w->unicode); free(w->offset); free(w->cut); free(w->chars); free(w->head); free(w->states); free(w->incoming); free(w->out); free(w); }
+    if (!w) return;
+    free(w->unicode); free(w->offset); free(w->cut); free(w->scores); free(w->overrides);
+    free(w->chars); free(w->head); free(w->states); free(w->incoming); free(w->out); free(w);
 }
 static void *grow(void *old, size_t *cap, size_t need, size_t unit) {
     size_t n=*cap?*cap:64;
@@ -249,28 +277,13 @@ static int init_buffers(hy_worker *w) {
         ENSURE(w,unicode,uc,BYTES+8);
         ENSURE(w,offset,xc,BYTES+1);
         ENSURE(w,cut,yc,BYTES+8);
+        if (w->m->tags && w->m->refine) ENSURE(w,scores,score_cap,BYTES);
+        if (w->m->user) ENSURE(w,overrides,override_cap,64);
         memset(w->unicode,0,4*sizeof *w->unicode);
     }
     return HY_OK;
 }
 
-/* Bounded scalar decoder; no sentinel byte or padding required. */
-static inline unsigned decode(const unsigned char *p, size_t n, uint32_t *cp) {
-    uint32_t a=p[0];
-    if (a<128) { *cp=a; return 1; }
-    if (a<194 || a>244 || n<2 || (p[1]&192)!=128) return 0;
-    if (a<224) { *cp=((a&31)<<6)|(p[1]&63); return 2; }
-    if (n<3 || (p[2]&192)!=128) return 0;
-    uint32_t b=((a&15)<<12)|((p[1]&63)<<6)|(p[2]&63);
-    if (a<240) {
-        if (b<2048 || (b>=0xd800 && b<=0xdfff)) return 0;
-        *cp=b; return 3;
-    }
-    if (n<4 || (p[3]&192)!=128) return 0;
-    b=(b<<6)|(p[3]&63);
-    if (b<65536 || b>0x10ffff) return 0;
-    *cp=b; return 4;
-}
 static inline uint32_t category(uint32_t c) {
     if (c>=0x4e00 && c<=0x9fff) {
         switch(c) {
@@ -538,14 +551,52 @@ static inline bool white(uint32_t c) {
     return c==32 || (c>=9 && c<=13) || c==0x3000 || c==0xa0 ||
            (c>=0x2000 && c<=0x200a) || c==0x2028 || c==0x2029;
 }
-static inline bool want_tags(hy_mode mode) {
-    return mode==HY_SWIFT || mode==HY_REFINE || mode==HY_BALANCED;
+/* Longest leftmost user spelling. Never cut inside a protected identifier,
+   URL or grapheme. Use the cheapest entry to resolve duplicate spellings. */
+static int user_words(hy_worker *w,size_t n,size_t *count) {
+    const hy_model *u=w->m->user;
+    const uint32_t *cp=w->unicode+4;
+    for (size_t i=0;i<n;) {
+        if (i && w->cut[i-1]==HY_LOCKED) { i++; continue; }
+        uint32_t v=first(u,cp[i]),chosen=0;
+        size_t end=i;
+        for (size_t j=i+1;v;j++) {
+            Node a=u->nodes[v];
+            if (a.count && w->cut[j-1]!=HY_LOCKED) { chosen=v; end=j; }
+            if (j==n || !a.width || j-i>=128) break;
+            v=child(u,v,cp[j]);
+        }
+        if (!chosen) { i++; continue; }
+        Node a=u->nodes[chosen];
+        uint32_t id=a.start;
+        for (uint32_t k=id+1;k<a.start+a.count;k++)
+            if (u->words[k].cost<u->words[id].cost) id=k;
+        ENSURE(w,overrides,override_cap,*count+1);
+        w->overrides[(*count)++]=(hy_token){w->offset[i],w->offset[end],id|USER_ID};
+        if (i) w->cut[i-1]=1;
+        memset(w->cut+i,0,end-i-1);
+        w->cut[end-1]=1;
+        i=end;
+    }
+    return HY_OK;
 }
+
 static inline int label(hy_worker *w,hy_mode mode,const char *text,size_t n) {
     if (!n) return HY_OK;
     uint32_t *cp=w->unicode+4;
+    size_t overrides=0;
     memset(cp+n,0,4*sizeof(*cp));
-    if (mode==HY_SWIFT || mode==HY_SWIFT_SEG) {
+    if (practical(mode)) {
+        n=hy_fold_run(cp,w->offset,n);
+        ENSURE(w,scores,score_cap,n);
+        if (hp_predict_scored(w->m->refine,cp,n,w->cut,w->scores)) return HY_MODEL;
+        hy_reconsider(w->m->tags,text,w->offset,w->scores,n,w->cut);
+        hy_protect_spans(cp,n,w->cut);
+        if (w->m->user) {
+            int r=user_words(w,n,&overrides);
+            if (r) return r;
+        }
+    } else if (mode==HY_SWIFT || mode==HY_SWIFT_SEG) {
         w->m->swift_fn(w->m->swift,cp,n,w->cut);
     } else if (mode==HY_BALANCED || mode==HY_BALANCED_SEG) {
         w->m->balanced_fn(w->m->balanced,cp,n,w->cut);
@@ -558,12 +609,15 @@ static inline int label(hy_worker *w,hy_mode mode,const char *text,size_t n) {
     for (size_t k=0;k<n;k++) {
         uint32_t end=w->offset[k+1];
         w->out[w->len]=(hy_token){start,end,NONE};
-        start=w->cut[k]?end:start;
-        w->len+=w->cut[k];
+        start=w->cut[k]==1?end:start;
+        w->len+=(w->cut[k]==1);
     }
     if (want_tags(mode)) {
-        int r=ht_tag(w->m->tags,text,w->out+first_token,w->len-first_token);
+        int r=ht_tag_variant(w->m->tags,text,w->out+first_token,w->len-first_token,
+                             practical(mode)?hy_alternate:NULL);
         if (r) return r;
+        for (size_t j=first_token,k=0;k<overrides && j<w->len;j++)
+            if (w->out[j].start==w->overrides[k].start) w->out[j].id=w->overrides[k++].id;
     }
     return HY_OK;
 }
@@ -636,10 +690,10 @@ static triple_decoder select_decoder(void) {
     return triples;
 }
 static int learned(hy_worker *w, const char *data,size_t bytes,hy_mode mode) {
-    if ((want_tags(mode) && !w->m->tags) ||
+    if ((need_lexicon(mode) && !w->m->tags) ||
         ((mode==HY_SWIFT || mode==HY_SWIFT_SEG) && !w->m->swift) ||
         ((mode==HY_BALANCED || mode==HY_BALANCED_SEG) && !w->m->balanced) ||
-        ((mode==HY_REFINE || mode==HY_REFINE_SEG) && !w->m->refine))
+        ((mode==HY_REFINE || mode==HY_REFINE_SEG || practical(mode)) && !w->m->refine))
         return HY_MODEL;
     if (!bytes) return HY_OK;
     ENSURE(w,unicode,uc,bytes+8);
@@ -668,7 +722,7 @@ static int learned(hy_worker *w, const char *data,size_t bytes,hy_mode mode) {
 }
 int hy_analyze(hy_worker *w, const char *data, size_t bytes, hy_mode mode,
                const hy_token **tokens, size_t *count) {
-    if (!w || !tokens || !count || (!data && bytes) || (unsigned)mode>HY_BALANCED_SEG) return HY_INVALID;
+    if (!w || !tokens || !count || (!data && bytes) || (unsigned)mode>HY_PRACTICAL_SEG) return HY_INVALID;
     *tokens=NULL; *count=w->len=0; w->cost=0;
     if (bytes>HY_MAX_INPUT) return HY_SIZE;
     if (mode>=HY_SWIFT) {
@@ -725,13 +779,13 @@ int hy_kana_reading(const char *surface,size_t n,char *out,size_t cap) {
 
 int hy_wakati(hy_worker *w,const char *data,size_t bytes,hy_mode mode,
               char *out,size_t capacity,size_t *written) {
-    if (!w || !written || !out || (!data && bytes) || (unsigned)mode>HY_BALANCED_SEG)
+    if (!w || !written || !out || (!data && bytes) || (unsigned)mode>HY_PRACTICAL_SEG)
         return HY_INVALID;
     *written=0;
     if (bytes>HY_MAX_INPUT) return HY_SIZE;
-    if (want_tags(mode)) mode=(hy_mode)(mode+3);
+    mode=segment_mode(mode);
     if (mode>=HY_SWIFT_SEG && !w->m->decode3) return HY_MODEL;
-    if (mode>=HY_SWIFT_SEG && bytes && !(bytes%3) && capacity>=bytes+bytes/3) {
+    if (mode>=HY_SWIFT_SEG && mode<=HY_BALANCED_SEG && bytes && !(bytes%3) && capacity>=bytes+bytes/3) {
         const size_t n=bytes/3;
         ENSURE(w,unicode,uc,n+8);
         ENSURE(w,cut,yc,n+8);

@@ -7,7 +7,8 @@ import tempfile
 import unittest
 from hayate import Analyzer
 
-MODES = ("swift", "balanced", "refine")
+MODELS = ("swift", "balanced", "refine")
+MODES = (*MODELS, "practical")
 DOCS = ["", "東京で働いた。", "abc横浜３０分　猫🐈", "ァキラひらヴのー", "犬\tと\r犬", "  ", "未知𠮷野家",
         "αβ\0ガギ", "橋の端で箸を持つ。", "データサイエンティスト\u2028経験者募集", "は"*2000]
 
@@ -71,7 +72,7 @@ class Learned(unittest.TestCase):
             t=Path(tmp)
             with Analyzer(models=tmp) as a:
                 self.assertTrue(a.wakati("犬"))
-                for mode in MODES:
+                for mode in MODELS:
                     p=t/(mode+".bin")
                     p.write_bytes(b"bad model")
                     with self.assertRaises(ValueError):

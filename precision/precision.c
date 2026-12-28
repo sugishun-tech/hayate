@@ -90,7 +90,7 @@ static inline __m128i gather8(const int8_t *p) {
     return _mm_unpacklo_epi8(v,_mm_cmpgt_epi8(_mm_setzero_si128(),v));
 }
 #endif
-static void block(const hp_model *m,const uint32_t *cp,unsigned n,uint8_t *cut) {
+static void block(const hp_model *m,const uint32_t *cp,unsigned n,uint8_t *cut,int32_t *scores) {
     uint32_t x[HP_LIMIT+2*HP_PAD+10];
     uint8_t t[HP_LIMIT+2*HP_PAD+10];
     HpMarks d[HP_LIMIT+2*HP_PAD+1];
@@ -123,21 +123,29 @@ static void block(const hp_model *m,const uint32_t *cp,unsigned n,uint8_t *cut) 
             value+=m->disk->types[tid];
             value+=dictionary(m,d+j-4,x+j-3,tid);
             cut[j-5]=(uint8_t)(value>0);
+            if (scores) scores[j-5]=value;
         }
     }
     cut[n-1]=1;
+    if (scores) scores[n-1]=INT32_MAX;
 }
-int hp_predict(const hp_model *m,const uint32_t *cp,size_t n,uint8_t *cut) {
+int hp_predict_scored(const hp_model *m,const uint32_t *cp,size_t n,uint8_t *cut,int32_t *scores) {
     if (!m || (n && (!cp || !cut)) || n>PTRDIFF_MAX/sizeof(uint32_t)) return -1;
     if (!n) return 0;
-    if (n<=HP_LIMIT) { block(m,cp,(unsigned)n,cut); return 0; }
+    if (n<=HP_LIMIT) { block(m,cp,(unsigned)n,cut,scores); return 0; }
     /* Every score depends on <= 9 surrounding scalars on either side. */
     uint8_t temp[HP_LIMIT+2*HP_PAD];
+    int32_t values[HP_LIMIT+2*HP_PAD];
     for (size_t i=0;i<n;i+=HP_LIMIT) {
         size_t a=i?i-HP_PAD:0,b=n-i<HP_LIMIT?n:i+HP_LIMIT;
         size_t end=n-b<HP_PAD?n:b+HP_PAD;
-        block(m,cp+a,(unsigned)(end-a),temp);
+        block(m,cp+a,(unsigned)(end-a),temp,scores?values:NULL);
+        if (scores) memcpy(scores+i,values+(i-a),(b-i)*sizeof *scores);
         memcpy(cut+i,temp+(i-a),b-i);
     }
     return 0;
+}
+
+int hp_predict(const hp_model *m,const uint32_t *cp,size_t n,uint8_t *cut) {
+    return hp_predict_scored(m,cp,n,cut,NULL);
 }

@@ -271,6 +271,10 @@ static uint32_t lookup(const ht_model *m,const unsigned char *p,size_t n) {
     }
     return key?key:(digits(p,n)?2:1);
 }
+int ht_evidence(const ht_model *m,const char *surface,size_t n) {
+    uint32_t id=lookup(m,(const unsigned char *)surface,n);
+    return id<3 ? 0 : id<m->h->first_cold ? 2 : 1;
+}
 static uint32_t ordinary(const ht_model *m,uint32_t base,uint32_t prev,uint32_t left,uint32_t right,
                           uint32_t older,uint32_t further) {
     uint32_t action=m->entry[base].tree;
@@ -287,7 +291,7 @@ static uint32_t ordinary(const ht_model *m,uint32_t base,uint32_t prev,uint32_t 
     } while (action&TREE);
     return action;
 }
-int ht_tag(const ht_model *m,const char *utf8,hy_token *t,size_t count) {
+int ht_tag_variant(const ht_model *m,const char *utf8,hy_token *t,size_t count,ht_alias alternate) {
     if (!m || (count && (!utf8 || !t))) return HY_INVALID;
     if (!count) return HY_OK;
     uint32_t last=0,end=t[count-1].end;
@@ -326,7 +330,15 @@ int ht_tag(const ht_model *m,const char *utf8,hy_token *t,size_t count) {
         }
         while (miss) {
             size_t i=offset+(unsigned)__builtin_ctzll(miss);
-            t[i].id=lookup(m,p+t[i].start,t[i].end-t[i].start);
+            const unsigned char *word=p+t[i].start;
+            size_t bytes=t[i].end-t[i].start;
+            t[i].id=lookup(m,word,bytes);
+            if (alternate && t[i].id<3) {
+                char buf[192];
+                size_t len=alternate((const char *)word,bytes,buf,sizeof buf);
+                if (len && len<=sizeof buf)
+                    t[i].id=lookup(m,(const unsigned char *)buf,len);
+            }
             miss&=miss-1;
         }
         offset+=n;
@@ -367,6 +379,10 @@ int ht_tag(const ht_model *m,const char *utf8,hy_token *t,size_t count) {
         offset+=n;
     }
     return HY_OK;
+}
+
+int ht_tag(const ht_model *m,const char *utf8,hy_token *t,size_t count) {
+    return ht_tag_variant(m,utf8,t,count,NULL);
 }
 
 int ht_reading(const char *surface,size_t n,char *out,size_t cap) {

@@ -1,0 +1,258 @@
+{
+  "harness_sha256": "883dc40bc7f42a870f6cac563c16f103a103851f43b515a2a643f9f0d508f9e6",
+  "task": "speed",
+  "dataset": "mixed9",
+  "cpu": 2,
+  "engines": [
+    "refine",
+    "practical"
+  ],
+  "input_files": [
+    "bench/data/jobs.txt",
+    "bench/data/mixed.txt",
+    "bench/data/news.txt",
+    "bench/data/novel.txt",
+    "bench/data/oov.txt",
+    "bench/data/query.txt",
+    "bench/data/sns.txt",
+    "bench/data/spoken.txt",
+    "bench/data/tech.txt"
+  ],
+  "sample_bytes": 21666,
+  "sample_sha256": "a18be4c2a1dc2b0bfa9189fc33a8a2164811b2fce25dede1a01dfb59014b0617",
+  "sentences": 270,
+  "chars": 7555,
+  "files": {
+    "build/hayate": {
+      "bytes": 380664,
+      "sha256": "afd6b1c6a51e5dc694d95d586f29466ab459e9b366343e71a3510f2b0662aeea"
+    },
+    "models/refine.bin": {
+      "bytes": 6244784,
+      "sha256": "aadd593e909f015a1e9eef72d02739c8bdb1fb40592cdf26bf5148e9abdefea8"
+    },
+    "models/tags.bin": {
+      "bytes": 45069546,
+      "sha256": "31c85cbc46aeb0a1b9bfe3135b47e3a02030cea157eb3ba59843ce47957db242"
+    }
+  },
+  "copies": 194,
+  "bytes_per_trial": 4203204,
+  "warmups_per_condition": 1,
+  "rounds": 7,
+  "order": [
+    [
+      "refine/wakati",
+      "practical/wakati",
+      "refine/full",
+      "practical/full"
+    ],
+    [
+      "practical/full",
+      "refine/full",
+      "practical/wakati",
+      "refine/wakati"
+    ],
+    [
+      "practical/wakati",
+      "refine/wakati",
+      "practical/full",
+      "refine/full"
+    ],
+    [
+      "refine/full",
+      "practical/full",
+      "refine/wakati",
+      "practical/wakati"
+    ],
+    [
+      "refine/wakati",
+      "practical/wakati",
+      "refine/full",
+      "practical/full"
+    ],
+    [
+      "practical/full",
+      "refine/full",
+      "practical/wakati",
+      "refine/wakati"
+    ],
+    [
+      "practical/wakati",
+      "refine/wakati",
+      "practical/full",
+      "refine/full"
+    ]
+  ],
+  "results": {
+    "refine/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "refine",
+        "-w"
+      ],
+      "output_bytes": 25485,
+      "output_sha256": "1770cbde66b86672387c25448ba6a79619f18da26a51a8e4d878313b8a3b623a",
+      "sentences": 270,
+      "tokens": 4193,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 58,
+      "nonspace_preserved": true,
+      "seconds": [
+        0.07045757700000001,
+        0.068715515,
+        0.073357977,
+        0.07284259,
+        0.078052352,
+        0.083914166,
+        0.091290493
+      ],
+      "MB_s": {
+        "median": 57.29716347003408,
+        "mad": 3.4460764457763062,
+        "min": 46.042078006961795,
+        "max": 61.1681946937311
+      },
+      "GB_s": 0.05729716347003408,
+      "sentences_s": 714032.7765581649,
+      "chars_s": 19979694.914433096,
+      "tokens_s": 11088664.56336439
+    },
+    "refine/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "refine"
+      ],
+      "output_bytes": 157561,
+      "output_sha256": "1a9855558a4abb59ab832bacd0372a7e460a036a3812933d43bcc4c234059833",
+      "sentences": 270,
+      "tokens": 4193,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 58,
+      "nonspace_preserved": true,
+      "seconds": [
+        0.18387829500000002,
+        0.17211737800000002,
+        0.184995451,
+        0.17004327600000002,
+        0.18736713800000002,
+        0.215176052,
+        0.17241072400000002
+      ],
+      "MB_s": {
+        "median": 22.858619610324318,
+        "mad": 1.520397555684447,
+        "min": 19.53379086999886,
+        "max": 24.71843697012753
+      },
+      "GB_s": 0.02285861961032432,
+      "sentences_s": 284862.3324465783,
+      "chars_s": 7970870.080125553,
+      "tokens_s": 4423806.518327788
+    },
+    "practical/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "practical",
+        "-w"
+      ],
+      "output_bytes": 25490,
+      "output_sha256": "b9026eb36a95db4057a98c10bf73a78e42fb30b6b7eea0e11ee1b1a8b1dbcc43",
+      "sentences": 270,
+      "tokens": 4198,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 58,
+      "nonspace_preserved": true,
+      "seconds": [
+        0.14946329900000002,
+        0.164761126,
+        0.157582422,
+        0.16894820700000002,
+        0.16102265400000002,
+        0.250740306,
+        0.195072192
+      ],
+      "MB_s": {
+        "median": 25.51089630208038,
+        "mad": 1.1621548330265554,
+        "min": 16.76317647949269,
+        "max": 28.121980634188994
+      },
+      "GB_s": 0.02551089630208038,
+      "sentences_s": 317914.79745046166,
+      "chars_s": 8895727.017549029,
+      "tokens_s": 4942986.369248289
+    },
+    "practical/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "practical"
+      ],
+      "output_bytes": 158664,
+      "output_sha256": "9511a28c294c4cd8bfb9884a49d52161130b51825f8d792c0d78692812a096ef",
+      "sentences": 270,
+      "tokens": 4198,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 58,
+      "nonspace_preserved": true,
+      "seconds": [
+        0.256258539,
+        0.30812849200000003,
+        0.290683723,
+        0.259361089,
+        0.266229211,
+        0.32232739400000004,
+        0.26690303800000004
+      ],
+      "MB_s": {
+        "median": 15.748056041235465,
+        "mad": 0.6541447065023505,
+        "min": 13.040169958374682,
+        "max": 16.402200747737815
+      },
+      "GB_s": 0.015748056041235466,
+      "sentences_s": 196251.04454599723,
+      "chars_s": 5491394.968685218,
+      "tokens_s": 3051340.3148299865
+    }
+  },
+  "ratio_reference": "refine",
+  "paired_speed_ratios": {
+    "practical/wakati": {
+      "median": 0.465521319376599,
+      "mad": 0.01920769272874112,
+      "min": 0.3346656440628257,
+      "max": 0.48472901210534014
+    },
+    "practical/full": {
+      "median": 0.6556236968915565,
+      "mad": 0.019208802067879005,
+      "min": 0.5585896224098614,
+      "max": 0.7175499232827517
+    }
+  }
+}

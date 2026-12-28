@@ -13,6 +13,10 @@ void hp_destroy(hp_model *m);
 /* cp and cut are disjoint arrays of n elements. No whitespace splitting here.
    On success cut[i] marks a boundary AFTER scalar i, cut[n-1] = 1. */
 int hp_predict(const hp_model *m,const uint32_t *cp,size_t n,uint8_t *cut);
+/* Also return signed pre-threshold scores. A positive score denotes a
+   boundary. The mandatory end of a run is assigned INT32_MAX. */
+int hp_predict_scored(const hp_model *m,const uint32_t *cp,size_t n,
+                      uint8_t *cut,int32_t *scores);
 #ifdef __cplusplus
 }
 #endif

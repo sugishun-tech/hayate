@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "hayate.h"
+#include "modes.h"
 #include "../tags/tags.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,7 +29,7 @@ static int reserve(Printer *p,size_t n) {
 static int print_line(void *ctx,hy_text text,const hy_token *tokens,size_t count) {
     Printer *p=ctx;
     int search=p->mode==HY_SEARCH;
-    int simple=p->wakati || p->mode==HY_SEGMENT || p->mode==HY_POINT || p->mode>=HY_SWIFT_SEG || search;
+    int simple=p->wakati || p->mode==HY_SEGMENT || p->mode==HY_POINT || (p->mode>=HY_SWIFT && !want_tags(p->mode)) || search;
     p->used=0;
     int r=reserve(p,text.size+count+5);
     if (r) return r;
@@ -77,8 +78,16 @@ static int print_line(void *ctx,hy_text text,const hy_token *tokens,size_t count
             for (int j=0;j<5;j++) {
                 if (j==2 && f.unknown && p->mode>=HY_SWIFT) {
                     if ((r=reserve(p,bytes+8))) return r;
-                    if (!hy_kana_reading(s,bytes,p->buf+p->used+1,bytes+1)) {
-                        p->buf[p->used]='\t'; p->used+=bytes+1;
+                    char *reading=p->buf+p->used+1;
+                    const char *source=s;
+                    size_t len=bytes;
+                    if (p->mode==HY_PRACTICAL) {
+                        r=hy_practical_key_n(s,bytes,reading,bytes+1,&len);
+                        if (r) return r;
+                        source=reading;
+                    }
+                    if (!hy_kana_reading(source,len,reading,bytes+1)) {
+                        p->buf[p->used]='\t'; p->used+=len+1;
                         continue;
                     }
                 }
@@ -127,28 +136,31 @@ static int split_lines(Printer *p) {
     return r;
 }
 static int usage(int status) {
-    fprintf(status?stderr:stdout,"hayate 0.3.0\n"
-        "Usage: hayate [-d model.hyd] [-M models] [-m segment|fast|exact|full|search|point|swift|balanced|refine] [-w] < input.txt\n"
-        "One UTF-8 document per line. -w prints surfaces only. Default mode: full.\n");
+    fprintf(status?stderr:stdout,"hayate 0.4.0\n"
+        "Usage: hayate [-d model.hyd] [-M models] [-u user.hyd] [-m segment|fast|exact|full|search|point|swift|balanced|refine|practical] [-w] < input.txt\n"
+        "One UTF-8 document per line. -w prints surfaces only. Default mode: full.\n"
+        "-u adds standalone user words for practical only.\n");
     return status;
 }
 int main(int argc,char **argv) {
     const char *path=getenv("HAYATE_DICT");
     const char *models=getenv("HAYATE_MODELS");
+    const char *user=NULL;
     Printer p={.mode=HY_FULL};
     int opt;
-    while ((opt=getopt(argc,argv,"hd:m:wM:"))!=-1) {
+    while ((opt=getopt(argc,argv,"hd:m:wM:u:"))!=-1) {
         if (opt=='d') path=optarg;
+        else if (opt=='u') user=optarg;
         else if (opt=='M') models=optarg;
         else if (opt=='m') { if (hy_parse_mode(optarg,&p.mode)) return usage(2); }
         else if (opt=='w') p.wakati=1;
         else return usage(opt=='h'?0:2);
     }
-    if (optind!=argc) return usage(2);
+    if (optind!=argc || (user && !practical(p.mode))) return usage(2);
     hy_model *m=NULL;
     int r;
     if (p.mode>=HY_SWIFT) {
-        if (p.wakati && p.mode<HY_SWIFT_SEG) p.mode=(hy_mode)(p.mode+3);
+        if (p.wakati) p.mode=segment_mode(p.mode);
 #ifdef HY_SYSTEM
         if (!models) models="/usr/share/hayate/models";
 #else
@@ -162,7 +174,8 @@ int main(int argc,char **argv) {
         snprintf(tag,sizeof tag,"%s/tags.bin",models);
         int middle=p.mode==HY_BALANCED || p.mode==HY_BALANCED_SEG;
         int fast=p.mode==HY_SWIFT || p.mode==HY_SWIFT_SEG;
-        r=hy_open_learned(fast?sw:NULL,fast||middle?NULL:ref,middle?bal:NULL,p.mode<HY_SWIFT_SEG?tag:NULL,&m);
+        r=hy_open_learned_with_user(fast?sw:NULL,fast||middle?NULL:ref,middle?bal:NULL,
+                                    need_lexicon(p.mode)?tag:NULL,user,&m);
         path=models;
     } else {
         if (!path) {
@@ -174,13 +187,17 @@ int main(int argc,char **argv) {
         }
         r=hy_open(path,&m);
     }
-    if (r) { fprintf(stderr,"hayate: %s: %s\n",path,hy_error(r)); return 1; }
+    if (r) {
+        fprintf(stderr,"hayate: %s%s%s: %s\n",path,user?" or ":"",user?user:"",hy_error(r));
+        return 1;
+    }
     p.m=m;
-    if (p.mode>=HY_SWIFT && p.mode<HY_SWIFT_SEG) {
+    /* Practical may use a dictionary alias with a different surface. */
+    if (want_tags(p.mode) && !practical(p.mode)) {
         p.plan=calloc(1,sizeof *p.plan);
         if (p.plan) hy_prepare_rows(m,p.plan);
     }
-    if (p.mode>=HY_SWIFT_SEG) r=split_lines(&p);
+    if (p.mode>=HY_SWIFT && !want_tags(p.mode)) r=split_lines(&p);
     else {
         hy_stream *st=hy_stream_new(m,p.mode,print_line,&p);
         if (!st) r=HY_NOMEM;

@@ -31,7 +31,7 @@ class Preload(unittest.TestCase):
                 self.assertEqual((load.call_count, touch.call_count, new.call_count), (1, 2, 2))
                 for path in directory.iterdir():
                     path.unlink()
-                for mode in MODES:
+                for mode in (*MODES, "practical"):
                     words = analyzer.wakati("猫が走った。", mode)
                     rows = analyzer.analyze("猫が走った。", mode)
                     self.assertEqual(words, [r["surface"] for r in rows])
@@ -67,7 +67,7 @@ class Preload(unittest.TestCase):
     def test_native_wakati_and_cost(self):
         text = "猫\0犬\x1cA\x85B\u3000𠮷野家 ＡＢＣ " + "求人募集。" * 500
         with hayate.Analyzer() as analyzer:
-            for mode in ("full", "search", *MODES):
+            for mode in ("full", "search", *MODES, "practical"):
                 rows = analyzer.analyze(text, mode)
                 expected = [t["surface"] for t in rows]
                 cost = analyzer.cost
@@ -95,7 +95,7 @@ class Preload(unittest.TestCase):
 
     def test_shared_scratch(self):
         jobs = [(text, mode) for text in ("ヴェグガ", "カナ\0猫", "ＡBｃ", "東京" * 1050)
-                for mode in ("search", "full", "balanced", "swift")]
+                for mode in ("search", "full", "balanced", "swift", "practical")]
         with hayate.Analyzer() as analyzer:
             def run(args):
                 text, mode = args

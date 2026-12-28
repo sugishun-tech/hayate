@@ -8,7 +8,7 @@ import hashlib, json, os, platform, shutil, statistics, subprocess, sys, tempfil
 from pathlib import Path
 
 model = Path("build/hayate.hyd")
-src = ["src/hayate.c", "src/io.c", "precision/precision.c", "tags/tags.c", "swift/swift.c", "balanced/balanced.c", "bench/speed.c"]
+src = ["src/hayate.c", "src/io.c", "src/practical.c", "src/spans.c", "precision/precision.c", "tags/tags.c", "swift/swift.c", "balanced/balanced.c", "bench/speed.c"]
 common = ["-O3", "-std=c17", "-Wall", "-Wextra", "-Iinclude", "-pthread"]
 data = Path("build/corpora")
 train = data / "livedoor.txt"

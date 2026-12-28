@@ -2,7 +2,7 @@
 
 Linux 向けの日本語形態素解析器。辞書コンパイラは Python、解析エンジンは C17。辞書を含むソース一式からオフラインでビルドできる。既存エンジンの呼び出しは比較実験に限る。
 
-[速度・精度と初期化コスト](benchmark.md) ・ [学習型の設計](learned.md) ・ [再計測の手順](../bench/race/README.md)
+[practical の使い方と評価](practical.md) ・ [0.3.0 の速度・精度と初期化コスト](benchmark.md) ・ [学習型の設計](learned.md) ・ [再計測の手順](../bench/race/README.md)
 
 ## すぐに試す
 
@@ -11,6 +11,7 @@ Debian 13 amd64 で検証。GCC または Clang、GNU make、Python 3.9 以降�
 ```sh
 # 学習済みモデルの CLI を先に試せる
 make build/hayate
+printf '%s\n' 'Ｃ＋＋の求人、時給1,500円。' | build/hayate -m practical -w
 printf '%s\n' '東京で働いた。' | build/hayate -m refine
 printf '%s\n' '東京で働いた。' | build/hayate -m balanced -w
 printf '%s\n' '東京で働いた。' | build/hayate -m swift -w
@@ -33,6 +34,7 @@ make test
 
 | -m | 経路・用途 | CLI |
 |---|---|---|
+| [practical](practical.md) | 精度優先。refine の境界をタグ辞書で再判定し、英数字や日時、連絡先などを保護 | 全項目、-w で分かち書き。-u で追加語を指定 |
 | refine | 辞書の最長一致情報と前後の文字から境界を判定。精度優先 | 全項目、-w で分かち書き |
 | balanced | 1〜4文字の辞書情報と境界スコアを同じ表に圧縮 | 全項目、-w で分かち書き |
 | swift | 辞書照合なしの境界判定。分かち書き速度優先 | 全項目、-w で分かち書き |
@@ -43,13 +45,15 @@ make test
 | search | 近似分割後、英数字・記号を一部連結し、全角 ASCII と大文字を正規化 | 検索キー |
 | point | 実験用の手書き境界分類器。タグなし | 空白区切り |
 
-学習型3方式は JUMAN 系の分割・活用を使用し、タグ付け器を共有する。CLI の `-w` ではタグモデルを読み込まない。モデルの場所は `-M models` または環境変数 `HAYATE_MODELS`。従来の `-d` や IPADIC のユーザー辞書は学習型には効かない。学習型の未知語フラグは、タグ付け器で見出しが見つからなかった語を表す。
+学習型の各モードは JUMAN 系の分割・活用を使用し、タグ付け器を共有する。`swift`、`balanced`、`refine` の CLI は `-w` でタグモデルを読み込まない。`practical` は分割にも辞書を使うので `-w` でも `refine.bin` と `tags.bin` の両方が必要。モデルの場所は `-M models` または環境変数 `HAYATE_MODELS`。従来の `-d` や IPADIC のユーザー辞書は学習型には効かない。学習型の未知語フラグは、辞書照合で見出しが見つからなかった語を表す。`practical` は表記を変えた再照合や追加語も含めて判定する。
 
 全項目は「表層、原形、品詞大分類、読み、活用型、活用形、未知語フラグ」の TSV。文末は EOS。欠落情報は *、原形欠落時には CLI と Python が表層を使う。入力は UTF-8 で1行1文書。空白は経路の区切りとなり出力に含まれない。不正な UTF-8 はエラー。標準入力がバイナリで NUL を含む場合も長さで処理する。入力途中の逐次確定は行わず、改行か EOF まで1行分を保留する。
 
 検索例では `python3 c++ 求人` を返す。正規化は全角 ASCII の半角化と英小文字化。カナ統一、Unicode 全体の NFKC、検索順位付け、複合語の全部分列展開は行わない。索引と検索クエリには同じ辞書・モードを使う。職種名や会社名の固定はユーザー辞書を推奨。
 
 ## Python
+
+`Analyzer(mode="practical")` は `analyze`、`wakati`、`batch`、`stream` の共通設定になる。呼び出し時の `mode` が優先される。無指定の `Analyzer()` は従来どおり `full` の語列を返す。`practical` の辞書型の各行には検索用の `key` も入る。区間だけなら `mode="practical-segment"` を使う。
 
 ```sh
 PYTHONPATH=python python3 - <<'PY'
@@ -98,6 +102,8 @@ C から常駐プロセスで使う場合は、開いたモデルに `hy_prefaul
 
 ## 辞書とユーザー語
 
+学習型の `practical` に語を追加する手順は[専用の追加辞書](practical.md#専門用語を追加する)を参照。以下は `full`、`search` などの辞書型モード向け。
+
 標準辞書は IPADIC 2.7.0-20070801。古い固有名詞や表記の偏りがあり、新しい語を十分に含まない。`-d` または環境変数 HAYATE_DICT で切り替える。標準モデルへ語を追加する場合はコンパイル時に結合する。
 
 ```sh
@@ -118,7 +124,7 @@ echo '東京都で働く' | build/hayate -d build/mini.hyd -w
 
 ```sh
 make deb
-sudo apt install ./build/hayate_0.3.0_amd64.deb
+sudo apt install ./build/hayate_0.4.0_amd64.deb
 echo '求人を探す' | hayate -m refine -w
 /usr/bin/python3 -c 'import hayate; print(hayate.Analyzer().wakati("求人を探す"))'
 ```
@@ -127,6 +133,7 @@ dpkg-dev、gzip、xz-utils を使う。パッケージの既定辞書は /usr/sh
 
 ## 検証と資料
 
+- [0.4.0 の practical と refine の比較](practical.md#評価)
 - [0.3.0 の同一モード比較](benchmark.md) ・ [測定と照合](../bench/race/README.md)
 - [0.2.0 対 Jagger の測定](race.md) ・ [設計と学習](learned.md) ・ [再現・回帰テスト](validation.md)
 - [比較スクリプト](../bench/race/README.md) ・ [学習済みモデルのハッシュ](../models/SHA256SUMS)

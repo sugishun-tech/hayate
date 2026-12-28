@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "hayate.h"
+#include "../src/modes.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -48,11 +49,17 @@ static size_t one(hy_text d) {
     for (size_t i=0;i<n;i++) {
         size_t z=t[i].end-t[i].start;
         checksum+=z;
-        if (mode==HY_FULL || mode==HY_FAST || mode==HY_SWIFT || mode==HY_REFINE || mode==HY_BALANCED) {
+        if (mode==HY_FULL || mode==HY_FAST || want_tags(mode)) {
             hy_features f;
             check(hy_get(m,t[i].id,&f));
-            if (mode>=HY_SWIFT && f.unknown && !hy_kana_reading(d.data+t[i].start,z,buf,cap))
-                f.reading=buf;
+            if (mode>=HY_SWIFT && f.unknown) {
+                const char *s=d.data+t[i].start;
+                if (mode==HY_PRACTICAL) {
+                    check(hy_practical_key_n(s,z,buf,cap,&z));
+                    s=buf;
+                }
+                if (!hy_kana_reading(s,z,buf,cap)) f.reading=buf;
+            }
             checksum+=strlen(f.lemma)+strlen(f.pos)+strlen(f.reading)+
                 strlen(f.ctype)+strlen(f.cform)+f.unknown;
         } else if (mode==HY_SEARCH) {
@@ -113,7 +120,7 @@ int main(int argc,char **argv) {
             snprintf(tag,sizeof tag,"%s/tags.bin",argv[1]);
             int middle=mode==HY_BALANCED || mode==HY_BALANCED_SEG;
             int fast=mode==HY_SWIFT || mode==HY_SWIFT_SEG;
-            check(hy_open_learned(fast?sw:NULL,fast||middle?NULL:ref,middle?bal:NULL,mode<HY_SWIFT_SEG?tag:NULL,&m));
+            check(hy_open_learned(fast?sw:NULL,fast||middle?NULL:ref,middle?bal:NULL,need_lexicon(mode)?tag:NULL,&m));
         } else check(hy_open(argv[1],&m));
         if (!(w=hy_new(m))) die("oom");
     }

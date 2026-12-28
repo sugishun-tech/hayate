@@ -9,7 +9,8 @@ extern "C" {
 typedef struct hy_model hy_model;      /* immutable, shared */
 typedef struct hy_worker hy_worker;    /* private per concurrent caller */
 typedef enum { HY_SEGMENT, HY_FAST, HY_EXACT, HY_FULL, HY_SEARCH, HY_POINT,
-               HY_SWIFT, HY_REFINE, HY_BALANCED, HY_SWIFT_SEG, HY_REFINE_SEG, HY_BALANCED_SEG } hy_mode;
+               HY_SWIFT, HY_REFINE, HY_BALANCED, HY_SWIFT_SEG, HY_REFINE_SEG, HY_BALANCED_SEG,
+               HY_PRACTICAL, HY_PRACTICAL_SEG } hy_mode;
 typedef enum { HY_OK, HY_INVALID, HY_UTF8, HY_NOMEM, HY_MODEL, HY_SIZE, HY_IO, HY_THREAD } hy_status;
 typedef struct { uint32_t start, end, id; } hy_token;
 typedef struct {
@@ -29,9 +30,15 @@ const char *hy_error(int status);
 int hy_parse_mode(const char *name, hy_mode *mode);
 int hy_open(const char *path, hy_model **out);
 /* Standalone learned model. Load one or more segmenters. A non-NULL
-   tag file enables full morphological output. All paths refer to local files. */
+   tag file enables full morphological output. Both practical modes require
+   refine and tags (the boundary pass uses the tag lexicon). All paths local. */
 int hy_open_learned(const char *swift_path, const char *refine_path,
                     const char *balanced_path, const char *tag_path, hy_model **out);
+/* As above, plus a standalone user .hyd compiled without --ipa. Only
+   practical modes use the extra entries. The model owns the mapping. */
+int hy_open_learned_with_user(const char *swift_path, const char *refine_path,
+                    const char *balanced_path, const char *tag_path,
+                    const char *user_path, hy_model **out);
 /* Touch all mapped model pages now, e.g. before serving requests. */
 void hy_prefault(const hy_model *m);
 void hy_close(hy_model *m);
@@ -61,6 +68,10 @@ int hy_kana_reading(const char *surface,size_t n,char *out,size_t cap);
 /* Search term. Writes a NUL-terminated string; provide >= surface bytes+1. */
 int hy_key_n(const char *surface, size_t bytes, char *out, size_t capacity, size_t *written);
 int hy_key(const char *surface, size_t bytes, char *out, size_t capacity);
+/* As hy_key_n, additionally folding half-width kana and combining voicing
+   marks. The result is a search term, not a replacement for the surface. */
+int hy_practical_key_n(const char *surface, size_t bytes, char *out,
+                       size_t capacity, size_t *written);
 /* Synchronous, order preserving. Non-overlapping output buffers required. */
 int hy_batch(const hy_model *m, const hy_text *in, hy_output *out,
              size_t docs, hy_mode mode, unsigned threads);

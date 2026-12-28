@@ -77,13 +77,16 @@ class Check(unittest.TestCase):
         self.assertEqual(set(paired(scores,[(0,1)],10)["differences"]["balanced"]), {"boundary","word"})
 
     def test_command_pair(self):
-        a = SimpleNamespace(root=Path("unused"), engines=["mecab","mecab-juman","balanced"],
+        a = SimpleNamespace(root=Path("unused"), engines=["mecab","mecab-juman","balanced","practical"],
                             mecab="mecab",mecab_dic=Path("ipa"),mecab_juman=Path("juman"),
                             new=Path("build/hayate"),model_file=[],formats=("wakati","full"),
                             dataset="gold_holdout",cpu=2)
         with patch("run.shutil.which", return_value="/bin/mecab"), patch.dict("os.environ",HAYATE_MODELS="target"):
             _, cmds, files, _, sample = setup(a)
         self.assertEqual(sample.count(b"\n"),80)
+        self.assertIn(Path("target/refine.bin"),files)
+        self.assertNotIn(Path("target/practical.bin"),files)
+        self.assertEqual(cmds["practical","wakati"][-3:],["-m","practical","-w"])
         for name, flag in [("mecab","-Owakati"), ("mecab-juman","-Owakati"), ("balanced","-w")]:
             self.assertEqual(cmds[name,"wakati"],cmds[name,"full"]+[flag])
         self.assertEqual(cmds["mecab","full"][-2:],["-d","ipa"])

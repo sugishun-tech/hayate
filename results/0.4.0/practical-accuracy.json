@@ -1,0 +1,191 @@
+{
+  "harness_sha256": "883dc40bc7f42a870f6cac563c16f103a103851f43b515a2a643f9f0d508f9e6",
+  "task": "accuracy",
+  "dataset": "practical",
+  "cpu": 2,
+  "engines": [
+    "refine",
+    "practical"
+  ],
+  "input_files": [
+    "tests/practical.tsv"
+  ],
+  "sample_bytes": 1862,
+  "sample_sha256": "d357a7879aa7167ece77c3aeafdac6bb9282dc00a334fc69f98704a6d2abcf58",
+  "sentences": 56,
+  "chars": 787,
+  "files": {
+    "build/hayate": {
+      "bytes": 380664,
+      "sha256": "afd6b1c6a51e5dc694d95d586f29466ab459e9b366343e71a3510f2b0662aeea"
+    },
+    "models/refine.bin": {
+      "bytes": 6244784,
+      "sha256": "aadd593e909f015a1e9eef72d02739c8bdb1fb40592cdf26bf5148e9abdefea8"
+    },
+    "models/tags.bin": {
+      "bytes": 45069546,
+      "sha256": "31c85cbc46aeb0a1b9bfe3135b47e3a02030cea157eb3ba59843ce47957db242"
+    },
+    "tests/accuracy.py": {
+      "bytes": 11941,
+      "sha256": "94871d1229cb24555994d55c7e80ec08b3ea096f4e31517b5b0477847fd17e58"
+    },
+    "tests/practical.tsv": {
+      "bytes": 4867,
+      "sha256": "699594c5b6d7e69637a5ba45951ac4c7817cb3700af1bfed8b375b260f7396d0"
+    }
+  },
+  "outputs": {
+    "refine/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "refine",
+        "-w"
+      ],
+      "output_bytes": 2181,
+      "output_sha256": "107bd211cd2c08c71dbcd3d35d0729ce036dc85a01f3119ca590708d289add51",
+      "sentences": 56,
+      "tokens": 381,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 2,
+      "nonspace_preserved": true
+    },
+    "refine/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "refine"
+      ],
+      "output_bytes": 13144,
+      "output_sha256": "a93811b618c321d482c9979b663368cd224ce50391bcd6c7b88ad2b05405b766",
+      "sentences": 56,
+      "tokens": 381,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 2,
+      "nonspace_preserved": true
+    },
+    "practical/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "practical",
+        "-w"
+      ],
+      "output_bytes": 2173,
+      "output_sha256": "a711d571042ea4f5ea06be9dbf766bd9ec85f43a14febe96f41b8f264f75c2e1",
+      "sentences": 56,
+      "tokens": 373,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 2,
+      "nonspace_preserved": true
+    },
+    "practical/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-M",
+        "models",
+        "-m",
+        "practical"
+      ],
+      "output_bytes": 13107,
+      "output_sha256": "8cb63e53a25d2f67278646ad098091c823da9fb86d3bd23043ecab7e7673ebe7",
+      "sentences": 56,
+      "tokens": 373,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 2,
+      "nonspace_preserved": true
+    }
+  },
+  "all": {
+    "refine": {
+      "boundary": {
+        "tp": 299,
+        "pred": 321,
+        "gold": 311,
+        "precision": 0.9314641744548287,
+        "recall": 0.9614147909967846,
+        "f1": 0.9462025316455697
+      },
+      "word": {
+        "tp": 332,
+        "pred": 381,
+        "gold": 371,
+        "precision": 0.8713910761154856,
+        "recall": 0.894878706199461,
+        "f1": 0.8829787234042553
+      },
+      "word_sentence": {
+        "correct": 31,
+        "total": 56,
+        "accuracy": 0.5535714285714286
+      }
+    },
+    "practical": {
+      "boundary": {
+        "tp": 310,
+        "pred": 313,
+        "gold": 311,
+        "precision": 0.9904153354632588,
+        "recall": 0.9967845659163987,
+        "f1": 0.9935897435897436
+      },
+      "word": {
+        "tp": 366,
+        "pred": 373,
+        "gold": 371,
+        "precision": 0.9812332439678284,
+        "recall": 0.9865229110512129,
+        "f1": 0.9838709677419355
+      },
+      "word_sentence": {
+        "correct": 52,
+        "total": 56,
+        "accuracy": 0.9285714285714286
+      }
+    }
+  },
+  "paired": {
+    "reference": "refine",
+    "seed": 20261228,
+    "replicates": 2000,
+    "documents": 56,
+    "differences": {
+      "practical": {
+        "boundary": {
+          "delta": 0.047387211944173946,
+          "percentile_95": [
+            0.02861013225087161,
+            0.0705586914973999
+          ]
+        },
+        "word": {
+          "delta": 0.10089224433768018,
+          "percentile_95": [
+            0.0654617343916597,
+            0.14125890815334452
+          ]
+        }
+      }
+    }
+  }
+}

@@ -25,7 +25,7 @@ FIELDS = ("boundary", "word", "pos", "lemma", "reading", "inflection", "joint",
           "reading_raw", "active_inflection")
 # Counts kept for paired document bootstraps.
 TARGETS = ("boundary", "word", "pos", "joint")
-LOCAL = ("gold", "gold_holdout")
+LOCAL = ("gold", "gold_holdout", "practical")
 TESTS = Path(os.path.relpath(Path(__file__).resolve().parents[2] / "tests"))
 IPADIC = ("mecab", "full", "exact", "fast", "old", "old-fast")
 MECAB = ("mecab", "mecab-juman")
@@ -37,7 +37,19 @@ def examples(dataset):
     spec = importlib.util.spec_from_file_location("local_accuracy", TESTS/"accuracy.py")
     local = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(local)
-    return local, list(local.dataset(TESTS/(dataset + ".tsv")))
+    path = TESTS/(dataset + ".tsv")
+    if dataset == "practical":
+        # These are segmentation references only. Keep mixed-script surface
+        # spelling and offsets, including any whitespace between tokens.
+        rows = []
+        for line in path.read_text(encoding="utf8").splitlines():
+            if not line or line.startswith("#"):
+                continue
+            genre, text, spec = line.split("\t")
+            spans = local.index_tokens(text, (dict(surface=w) for w in spec.split()))
+            rows.append((genre, text, spans))
+        return local, rows
+    return local, list(local.dataset(path))
 
 
 def sha(raw):
@@ -400,8 +412,9 @@ def setup(a):
             files += [a.new,*a.model_file]
             directory = Path(os.getenv("HAYATE_MODELS","models"))
             if not a.model_file:
-                files.append(directory/(engine+".bin"))
-                if "full" in a.formats:
+                segmenter = "refine" if engine=="practical" else engine
+                files.append(directory/(segmenter+".bin"))
+                if "full" in a.formats or engine=="practical":
                     files.append(directory/"tags.bin")
             cmd=[str(a.new),"-M",str(directory),"-m",engine]
         wakati = "-Owakati" if engine in MECAB else "-w"
@@ -458,7 +471,7 @@ def parse():
     if "mecab-juman" in a.engines and not a.mecab_juman:
         p.error("mecab-juman requires --mecab-juman or MECAB_JUMAN")
     if a.task=="accuracy" and (a.dataset not in ("dev","test",*LOCAL) or a.format!="both"):
-        p.error("accuracy requires dev/test/gold/gold_holdout with --format both")
+        p.error("accuracy requires dev/test/gold/gold_holdout/practical with --format both")
     if min(a.rounds,a.mib)<1 or a.bootstrap<0:
         p.error("invalid rounds/mib/bootstrap")
     if a.cpu not in os.sched_getaffinity(0):

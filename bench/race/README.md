@@ -1,6 +1,6 @@
 # MeCab・Jagger・hayate の CLI 比較
 
-[0.3.0 の測定結果](../../docs/benchmark.md) ・ [0.2.0 の比較](../../docs/race.md)
+[0.4.0 の practical](../../docs/practical.md) ・ [0.3.0 の測定結果](../../docs/benchmark.md) ・ [0.2.0 の比較](../../docs/race.md)
 
 [run.py](run.py) は Python 標準ライブラリのみを使う。Linux の `taskset` が必要。インターネットには接続しない。コマンド例の作業ディレクトリはリポジトリのルート。
 
@@ -24,6 +24,7 @@ done
 python3 -B bench/race/compare.py build/test-accuracy.json build/test-speed.json --mode balanced
 
 # 以下は Jagger と KWDLC がなくても測定できる
+python3 -B bench/race/run.py --engines refine,practical --dataset practical > build/practical.json
 for data in gold gold_holdout; do
     python3 -B bench/race/run.py --engines mecab,balanced --dataset "$data" > "build/$data.json"
 done
@@ -31,6 +32,7 @@ python3 -B bench/race/run.py --task speed --dataset mixed9 --engines mecab,balan
 ```
 
 - `mecab` は IPADIC、`mecab-juman` は JUMAN 辞書。使う辞書だけ指定できる。実行ファイルは `--mecab` または `MECAB_BIN`（既定 `mecab`）、辞書ディレクトリは `--mecab-dic` または `MECAB_DIC`、`--mecab-juman` または `MECAB_JUMAN` で選ぶ。`-r /dev/null -d 辞書ディレクトリ` を両方の出力に指定する。実行ファイルと各辞書の `dicrc`、`sys.dic`、`unk.dic`、`char.bin`、`matrix.bin` を記録する。
+- `--dataset practical` は[混在文56文](../../tests/practical.tsv)で分割だけを評価する。`--engines practical` は通常出力・分かち書きともに `refine.bin` と `tags.bin` を照合する。
 - `gold` は[定番40文](../../tests/gold.tsv)、`gold_holdout` は[追加80文](../../tests/gold_holdout.tsv)。注釈を除いた本文だけを CLI に渡す。[既存の採点器](../../tests/accuracy.py)と同じく、空白語を無視し、空白に接する位置を境界評価から外す。語は元の UTF-8 バイト区間で照合する。集計は境界・語の F1 と分割の完全一致文。復元抽出の単位は1文。どちらも過去の評価に使用済みで、小規模な自作例から一般的な性能は推定できない。
 
 ### 同じ条件で測ったことを確認する

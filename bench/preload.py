@@ -44,7 +44,7 @@ def measure(method, docs, mode, repeat):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", default="balanced",
-                        choices=("balanced", "refine", "swift", "full", "exact", "fast", "search"))
+                        choices=("balanced", "refine", "practical", "swift", "full", "exact", "fast", "search"))
     parser.add_argument("--rounds", type=int, default=7)
     parser.add_argument("--repeat", type=int, default=5)
     args = parser.parse_args()

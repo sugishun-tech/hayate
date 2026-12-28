@@ -1,4 +1,4 @@
-/* Differential tests for all three learned segmenters, without a labelled corpus. */
+/* Differential tests for the learned segmenters, without a labelled corpus. */
 #include "hayate.h"
 #include "../swift/swift.h"
 #include "../balanced/balanced.h"
@@ -12,7 +12,8 @@
 
 #define LEN(x) (sizeof(x)/sizeof(*(x)))
 static const char balanced[]="models/balanced.bin", swift[]="models/swift.bin", refine[]="models/refine.bin", tags[]="models/tags.bin";
-static const hy_mode modes[]={HY_SWIFT,HY_REFINE,HY_BALANCED,HY_SWIFT_SEG,HY_REFINE_SEG,HY_BALANCED_SEG};
+static const hy_mode modes[]={HY_SWIFT,HY_REFINE,HY_BALANCED,HY_SWIFT_SEG,HY_REFINE_SEG,HY_BALANCED_SEG,
+                              HY_PRACTICAL,HY_PRACTICAL_SEG};
 
 static uint32_t rnd(void) {
     static uint32_t seed=0x2d0a228f;
@@ -228,6 +229,33 @@ static void exercise(hy_model *m,hy_worker *w,hs_model *hs,hp_model *hp,hb_model
             writer(w,s,offset[n],mode,t,count,0);
         }
     }
+    /* Practical still reports original scalar boundaries after folding.
+       Check losslessness, tag lookups and both output paths independently. */
+    const hy_token *tokens;
+    size_t total;
+    assert(!hy_analyze(w,s,offset[n],HY_PRACTICAL,&tokens,&total));
+    hy_token *copy=malloc((total+1)*sizeof *copy);
+    assert(copy);
+    size_t cursor=0;
+    for (size_t j=0;j<total;j++) {
+        hy_token t=copy[j]=tokens[j];
+        while (cursor<n && space(cp[cursor])) cursor++;
+        assert(cursor<n && offset[cursor]==t.start && t.end>t.start);
+        while (cursor<n && offset[cursor]<t.end) {
+            assert(!space(cp[cursor]));
+            cursor++;
+        }
+        assert(offset[cursor]==t.end);
+        check_tag(m,t,s);
+    }
+    while (cursor<n && space(cp[cursor])) cursor++;
+    assert(cursor==n);
+    writer(w,s,offset[n],HY_PRACTICAL,copy,total,0);
+    size_t tagged=total;
+    assert(!hy_analyze(w,s,offset[n],HY_PRACTICAL_SEG,&tokens,&total) && total==tagged);
+    for (size_t j=0;j<total;j++)
+        assert(copy[j].start==tokens[j].start && copy[j].end==tokens[j].end && tokens[j].id==UINT32_MAX);
+    free(copy);
     if (n) {
         s[rnd()%offset[n]]=(char)0xff;
         invalid(w,s,offset[n]);
@@ -345,7 +373,7 @@ static void threads(const hy_model *m,hy_worker *w) {
             size_t n;
             assert(!hy_analyze(w,examples[i],strlen(examples[i]),modes[j],&t,&n));
             assert(n<=CAP);
-            if (modes[j]<HY_SWIFT_SEG)
+            if (modes[j]<HY_SWIFT_SEG || modes[j]==HY_PRACTICAL)
                 for (size_t k=0;k<n;k++) check_tag(m,t[k],examples[i]);
             jobs[j].n[i]=n;
             if (n) memcpy(jobs[j].expected[i],t,n*sizeof *t);
@@ -382,6 +410,8 @@ static void loading(void) {
         const hy_token *t;
         size_t n;
         assert(hy_analyze(w,"x",1,HY_FULL,&t,&n)==HY_MODEL);
+        assert(hy_analyze(w,"x",1,HY_PRACTICAL,&t,&n)==HY_MODEL);
+        assert(hy_analyze(w,"x",1,HY_PRACTICAL_SEG,&t,&n)==HY_MODEL);
         assert(hy_analyze(w,"x",1,modes[i],&t,&n)==HY_MODEL);
         assert(hy_analyze(w,"x",1,modes[3+(i+1)%3],&t,&n)==HY_MODEL);
         assert(!hy_analyze(w,"x",1,modes[3+i],&t,&n) && n==1);
@@ -400,6 +430,10 @@ int main(int argc,char **argv) {
     char *end;
     unsigned long rounds=strtoul(argv[1],&end,10);
     if (!*argv[1] || *end || rounds>UINT_MAX) return 2;
+    hy_mode parsed;
+    assert(!hy_parse_mode("practical",&parsed) && parsed==HY_PRACTICAL);
+    assert(!hy_parse_mode("practical-segment",&parsed) && parsed==HY_PRACTICAL_SEG);
+    assert(hy_parse_mode("Practical",&parsed)==HY_INVALID);
     kana();
     loading();
     hs_model *hs=hs_load(swift);
@@ -436,6 +470,6 @@ int main(int argc,char **argv) {
     hp_destroy(hp);
     hb_destroy(hb);
     hs_destroy(hs);
-    printf("learned OK, %lu random inputs, all three segmenters, tags, threads, batch, stream\n",rounds);
+    printf("learned OK, %lu random inputs, four learned modes, tags, threads, batch, stream\n",rounds);
     return 0;
 }

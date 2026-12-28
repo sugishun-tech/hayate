@@ -67,7 +67,7 @@ CPU=6 WITH_CLANG=1 bench/compiler.sh > build/compiler-local.json
 
 ```sh
 mkdir -p build/compiler
-gcc -O3 -std=c17 -Wall -Wextra -Iinclude -pthread -march=native src/hayate.c src/io.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c bench/speed.c -o build/compiler/check
+gcc -O3 -std=c17 -Wall -Wextra -Iinclude -pthread -march=native src/hayate.c src/io.c src/practical.c src/spans.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c bench/speed.c -o build/compiler/check
 nm -S --size-sort build/compiler/check
 objdump -d -M intel --no-show-raw-insn --disassemble=hy_analyze build/compiler/check
 ```

@@ -16,7 +16,7 @@ def main():
     input_file = Path("build/race-mixed9.txt")
     input_file.write_bytes(buf)
     result = {"source_sha256":hashlib.sha256(buf).hexdigest(),"cpu":args.cpu,"measurements":{}}
-    for mode in ("swift","balanced","refine"):
+    for mode in ("swift","balanced","refine","practical"):
         for name in (mode+"-segment",mode):
             cmd = ["taskset","-c",str(args.cpu),"build/speed","models",name,str(input_file),"2000000","7"]
             result["measurements"][name] = json.loads(subprocess.check_output(cmd))
