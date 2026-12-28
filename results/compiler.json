@@ -1,0 +1,816 @@
+{
+  "cpu": [
+    6
+  ],
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "common_flags": [
+    "-O3",
+    "-std=c17",
+    "-Wall",
+    "-Wextra",
+    "-Iinclude",
+    "-pthread"
+  ],
+  "train": "build/corpora/livedoor.txt",
+  "eval": [
+    "build/corpora/mixed9.txt",
+    "build/corpora/wikipedia.txt"
+  ],
+  "sha256": {
+    "build/hayate.hyd": "0cd2367a18d66128663c515a1771f0636c99f0ad9c017fbad7d873533cb46492",
+    "src/hayate.c": "333b5c30308da18554cbedd6956736fe9a4e79ec953bf8783d9e7ef5dd645d47",
+    "src/io.c": "af56d654bc02829011424f40a31ae061b31de9a1065eea1dd2cbc04ccb1c8fda",
+    "bench/speed.c": "de44fd5d2420ef475940b3096db71d3bc5bf1eaa23dd18cb5dfedccba52b9b8e",
+    "include/hayate.h": "619d735b257579e791b48d1cc149b290d1ac258dba795bdfbee24662370683a3",
+    "build/corpora/livedoor.txt": "ccbee1f6bd60893ca9ea0b23631d72c30176487b1cf9e6cb6dcdc8b13c71123b",
+    "build/corpora/mixed9.txt": "a18be4c2a1dc2b0bfa9189fc33a8a2164811b2fce25dede1a01dfb59014b0617",
+    "build/corpora/wikipedia.txt": "af2fc0d020a914d4397f4591326a3f856368af13ec8ac0167bad90922fe3c5eb"
+  },
+  "target_bytes": 350000,
+  "rounds_per_process": 4,
+  "compiler": {
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "profdata": "Debian LLVM version 19.1.7",
+    "lld": "Debian LLD 19.1.7 (compatible with GNU linkers)"
+  },
+  "builds": {
+    "gcc_base": {
+      "extra_flags": [],
+      "executable_bytes": 30768,
+      "text_bytes": 20741,
+      "sha256": "b0f7eb59d714e9ade44ba78f7d1ba130f94c6208081a11fce036e5c8619aff53",
+      "profile_flags": []
+    },
+    "gcc_lto": {
+      "extra_flags": [
+        "-flto"
+      ],
+      "executable_bytes": 29960,
+      "text_bytes": 17529,
+      "sha256": "26f9d95bc952c6a77b796565221953d788a020e4fa153dc827088ca8f41adc38",
+      "profile_flags": []
+    },
+    "gcc_native": {
+      "extra_flags": [
+        "-march=native"
+      ],
+      "executable_bytes": 30768,
+      "text_bytes": 21017,
+      "sha256": "56dd83ff336c3a251740e1182190aa11147c7f14f3c315c2a2b35ec9fc6c7a71",
+      "profile_flags": []
+    },
+    "gcc_pgo": {
+      "extra_flags": [],
+      "executable_bytes": 31032,
+      "text_bytes": 20505,
+      "sha256": "44d14cbd952b0d63c815e0820b18d0e6510974aaedca311dde23fa219cc1b29f",
+      "profile_flags": [
+        "-fprofile-generate=PROFILE_DIR",
+        "-fprofile-use=PROFILE_DIR",
+        "-Werror=missing-profile"
+      ]
+    },
+    "gcc_combined": {
+      "extra_flags": [
+        "-flto",
+        "-march=native"
+      ],
+      "executable_bytes": 30096,
+      "text_bytes": 17862,
+      "sha256": "593d504e954e15845be7bb715b36bd39e8dc357fa26b215ad0429432232c8a7e",
+      "profile_flags": [
+        "-fprofile-generate=PROFILE_DIR",
+        "-fprofile-use=PROFILE_DIR",
+        "-Werror=missing-profile"
+      ]
+    },
+    "clang_base": {
+      "extra_flags": [
+        "-fuse-ld=lld"
+      ],
+      "executable_bytes": 26912,
+      "text_bytes": 19952,
+      "sha256": "e9c6b7c2c2af4e7ce951caa6a8acf81d6cbbe0001c7dd09239c4a43922d0003d",
+      "profile_flags": []
+    },
+    "clang_lto": {
+      "extra_flags": [
+        "-fuse-ld=lld",
+        "-flto"
+      ],
+      "executable_bytes": 23416,
+      "text_bytes": 17032,
+      "sha256": "6eb1a128ddfc8966ae180c8795aad7f546baf04e63ef905a352d016c1858b685",
+      "profile_flags": []
+    },
+    "clang_native": {
+      "extra_flags": [
+        "-fuse-ld=lld",
+        "-march=native"
+      ],
+      "executable_bytes": 27472,
+      "text_bytes": 20523,
+      "sha256": "db7ea45235c8effcb9e83b70e79daea710cde9d79f4f1e37792420a3a79aeaa5",
+      "profile_flags": []
+    },
+    "clang_pgo": {
+      "extra_flags": [
+        "-fuse-ld=lld"
+      ],
+      "executable_bytes": 30128,
+      "text_bytes": 22907,
+      "sha256": "b4b1e1ce02a8330c253e493cfca1017bba321a38464cd542ddf608c04bfb399e",
+      "profile_flags": [
+        "-fprofile-instr-generate",
+        "-fprofile-instr-use=PROFILE_DIR/merged.profdata",
+        "-Werror=profile-instr-out-of-date"
+      ]
+    },
+    "clang_combined": {
+      "extra_flags": [
+        "-fuse-ld=lld",
+        "-flto",
+        "-march=native"
+      ],
+      "executable_bytes": 26976,
+      "text_bytes": 20239,
+      "sha256": "b4e4cb656e11f940dfaf140317e5a8b3904f2d363b0b6e4d8409a983435ca362",
+      "profile_flags": [
+        "-fprofile-instr-generate",
+        "-fprofile-instr-use=PROFILE_DIR/merged.profdata",
+        "-Werror=profile-instr-out-of-date"
+      ]
+    }
+  },
+  "trials": {
+    "mixed9/exact": {
+      "gcc_base": {
+        "samples_MB_s": [
+          5.139821,
+          4.587484,
+          5.4035,
+          5.647989,
+          4.335418,
+          5.410269,
+          4.973154,
+          4.066823
+        ],
+        "median_MB_s": 5.056488,
+        "mad_MB_s": 0.411393,
+        "ratio_to_same_compiler": 1.0
+      },
+      "clang_base": {
+        "samples_MB_s": [
+          5.967611,
+          4.238222,
+          4.236811,
+          4.926612,
+          4.492435,
+          4.099825,
+          4.035697,
+          3.749823
+        ],
+        "median_MB_s": 4.237516,
+        "mad_MB_s": 0.228369,
+        "ratio_to_same_compiler": 1.0
+      },
+      "gcc_lto": {
+        "samples_MB_s": [
+          4.499149,
+          3.676073,
+          5.745755,
+          5.082202,
+          1.735502,
+          1.7713,
+          2.901418,
+          5.61096
+        ],
+        "median_MB_s": 4.087611,
+        "mad_MB_s": 1.354771,
+        "ratio_to_same_compiler": 0.808389
+      },
+      "clang_lto": {
+        "samples_MB_s": [
+          6.417032,
+          6.50294,
+          6.389917,
+          4.039035,
+          5.167119,
+          5.698563,
+          3.712566,
+          3.389845
+        ],
+        "median_MB_s": 5.432841,
+        "mad_MB_s": 1.027145,
+        "ratio_to_same_compiler": 1.282081
+      },
+      "gcc_native": {
+        "samples_MB_s": [
+          5.464878,
+          5.761487,
+          6.150035,
+          7.234735,
+          5.507008,
+          4.781323,
+          5.150281,
+          4.670974
+        ],
+        "median_MB_s": 5.485943,
+        "mad_MB_s": 0.499877,
+        "ratio_to_same_compiler": 1.084932
+      },
+      "clang_native": {
+        "samples_MB_s": [
+          7.061603,
+          7.045141,
+          7.590209,
+          6.141032,
+          5.704279,
+          5.192033,
+          5.253053,
+          5.928715
+        ],
+        "median_MB_s": 6.034873,
+        "mad_MB_s": 0.81233,
+        "ratio_to_same_compiler": 1.424153
+      },
+      "gcc_pgo": {
+        "samples_MB_s": [
+          6.73112,
+          4.017495,
+          5.90325,
+          7.213916,
+          4.930903,
+          5.362741,
+          5.750294,
+          4.364118
+        ],
+        "median_MB_s": 5.556517,
+        "mad_MB_s": 0.900108,
+        "ratio_to_same_compiler": 1.098889
+      },
+      "clang_pgo": {
+        "samples_MB_s": [
+          6.531166,
+          8.352662,
+          7.312429,
+          7.724461,
+          2.872477,
+          1.824406,
+          4.070836,
+          3.292438
+        ],
+        "median_MB_s": 5.301001,
+        "mad_MB_s": 2.217444,
+        "ratio_to_same_compiler": 1.250969
+      },
+      "gcc_combined": {
+        "samples_MB_s": [
+          6.565249,
+          7.162524,
+          7.59078,
+          6.486307,
+          2.480015,
+          2.043928,
+          1.984971,
+          2.876127
+        ],
+        "median_MB_s": 4.681217,
+        "mad_MB_s": 2.341255,
+        "ratio_to_same_compiler": 0.925784
+      },
+      "clang_combined": {
+        "samples_MB_s": [
+          7.467632,
+          6.858334,
+          6.301207,
+          2.795485,
+          4.895231,
+          3.376504,
+          5.392585,
+          6.396077
+        ],
+        "median_MB_s": 5.846896,
+        "mad_MB_s": 0.981552,
+        "ratio_to_same_compiler": 1.379793
+      }
+    },
+    "mixed9/full": {
+      "gcc_base": {
+        "samples_MB_s": [
+          4.315783,
+          5.457182,
+          5.322518,
+          4.983858,
+          3.391994,
+          2.116726,
+          2.221007,
+          1.356919
+        ],
+        "median_MB_s": 3.853889,
+        "mad_MB_s": 1.535961,
+        "ratio_to_same_compiler": 1.0
+      },
+      "clang_base": {
+        "samples_MB_s": [
+          5.005707,
+          4.842854,
+          5.067082,
+          4.684096,
+          3.375538,
+          4.539699,
+          3.388818,
+          4.441487
+        ],
+        "median_MB_s": 4.611897,
+        "mad_MB_s": 0.312383,
+        "ratio_to_same_compiler": 1.0
+      },
+      "gcc_lto": {
+        "samples_MB_s": [
+          5.079984,
+          5.129222,
+          5.009927,
+          6.403464,
+          5.214339,
+          3.976285,
+          3.663233,
+          3.836046
+        ],
+        "median_MB_s": 5.044956,
+        "mad_MB_s": 0.619027,
+        "ratio_to_same_compiler": 1.309056
+      },
+      "clang_lto": {
+        "samples_MB_s": [
+          5.658426,
+          5.663603,
+          6.157656,
+          6.62008,
+          4.421265,
+          4.630542,
+          4.98581,
+          4.183148
+        ],
+        "median_MB_s": 5.322118,
+        "mad_MB_s": 0.763557,
+        "ratio_to_same_compiler": 1.153997
+      },
+      "gcc_native": {
+        "samples_MB_s": [
+          6.438055,
+          6.387986,
+          6.637049,
+          6.513307,
+          4.131174,
+          4.859999,
+          5.262027,
+          5.789955
+        ],
+        "median_MB_s": 6.088971,
+        "mad_MB_s": 0.486207,
+        "ratio_to_same_compiler": 1.579955
+      },
+      "clang_native": {
+        "samples_MB_s": [
+          5.306182,
+          5.482451,
+          6.879824,
+          5.558619,
+          5.261181,
+          4.693714,
+          5.280302,
+          5.51032
+        ],
+        "median_MB_s": 5.394317,
+        "mad_MB_s": 0.12457,
+        "ratio_to_same_compiler": 1.169652
+      },
+      "gcc_pgo": {
+        "samples_MB_s": [
+          6.122383,
+          6.293158,
+          6.058511,
+          6.218403,
+          2.786648,
+          4.932133,
+          3.901723,
+          4.61099
+        ],
+        "median_MB_s": 5.495322,
+        "mad_MB_s": 0.760459,
+        "ratio_to_same_compiler": 1.425916
+      },
+      "clang_pgo": {
+        "samples_MB_s": [
+          6.585836,
+          6.060953,
+          7.321628,
+          6.2633,
+          3.570115,
+          3.942631,
+          3.792788,
+          3.953619
+        ],
+        "median_MB_s": 5.007286,
+        "mad_MB_s": 1.235256,
+        "ratio_to_same_compiler": 1.085732
+      },
+      "gcc_combined": {
+        "samples_MB_s": [
+          6.008171,
+          6.746922,
+          6.063147,
+          6.73786,
+          2.869065,
+          2.484839,
+          3.624424,
+          3.61843
+        ],
+        "median_MB_s": 4.816298,
+        "mad_MB_s": 1.584206,
+        "ratio_to_same_compiler": 1.249724
+      },
+      "clang_combined": {
+        "samples_MB_s": [
+          3.811318,
+          3.645919,
+          3.920219,
+          3.62153,
+          4.068813,
+          4.302747,
+          4.012739,
+          3.992341
+        ],
+        "median_MB_s": 3.95628,
+        "mad_MB_s": 0.128747,
+        "ratio_to_same_compiler": 0.857842
+      }
+    },
+    "wikipedia/exact": {
+      "gcc_base": {
+        "samples_MB_s": [
+          4.568504,
+          5.057606,
+          5.27906,
+          5.296166,
+          5.166522,
+          3.681145,
+          5.348046,
+          5.697674
+        ],
+        "median_MB_s": 5.222791,
+        "mad_MB_s": 0.14522,
+        "ratio_to_same_compiler": 1.0
+      },
+      "clang_base": {
+        "samples_MB_s": [
+          5.030167,
+          3.000451,
+          4.578768,
+          5.10253,
+          4.364046,
+          3.005504,
+          3.222679,
+          2.950264
+        ],
+        "median_MB_s": 3.793362,
+        "mad_MB_s": 0.790385,
+        "ratio_to_same_compiler": 1.0
+      },
+      "gcc_lto": {
+        "samples_MB_s": [
+          5.98722,
+          5.989304,
+          6.802462,
+          6.438079,
+          1.808473,
+          5.141963,
+          5.371266,
+          4.56067
+        ],
+        "median_MB_s": 5.679243,
+        "mad_MB_s": 0.648058,
+        "ratio_to_same_compiler": 1.087396
+      },
+      "clang_lto": {
+        "samples_MB_s": [
+          5.917818,
+          5.602398,
+          6.119093,
+          6.113421,
+          4.210958,
+          4.087737,
+          5.070801,
+          3.936491
+        ],
+        "median_MB_s": 5.3366,
+        "mad_MB_s": 0.779657,
+        "ratio_to_same_compiler": 1.406826
+      },
+      "gcc_native": {
+        "samples_MB_s": [
+          6.199466,
+          5.921309,
+          6.836703,
+          3.546098,
+          4.400313,
+          4.738872,
+          4.694259,
+          4.348595
+        ],
+        "median_MB_s": 4.716565,
+        "mad_MB_s": 0.769219,
+        "ratio_to_same_compiler": 0.903074
+      },
+      "clang_native": {
+        "samples_MB_s": [
+          6.757847,
+          6.987602,
+          6.839202,
+          6.256944,
+          4.494019,
+          4.872652,
+          4.892107,
+          4.455962
+        ],
+        "median_MB_s": 5.574526,
+        "mad_MB_s": 1.099535,
+        "ratio_to_same_compiler": 1.469547
+      },
+      "gcc_pgo": {
+        "samples_MB_s": [
+          6.422423,
+          6.440493,
+          6.642151,
+          6.859537,
+          4.67889,
+          4.617758,
+          4.457569,
+          5.084051
+        ],
+        "median_MB_s": 5.753237,
+        "mad_MB_s": 0.981631,
+        "ratio_to_same_compiler": 1.101564
+      },
+      "clang_pgo": {
+        "samples_MB_s": [
+          6.305198,
+          6.709041,
+          6.898349,
+          4.722525,
+          3.801795,
+          4.123495,
+          3.857016,
+          3.164029
+        ],
+        "median_MB_s": 4.42301,
+        "mad_MB_s": 0.940098,
+        "ratio_to_same_compiler": 1.165987
+      },
+      "gcc_combined": {
+        "samples_MB_s": [
+          6.218007,
+          6.773715,
+          6.688167,
+          6.580141,
+          3.372465,
+          3.872047,
+          3.583437,
+          3.036308
+        ],
+        "median_MB_s": 5.045027,
+        "mad_MB_s": 1.589127,
+        "ratio_to_same_compiler": 0.965964
+      },
+      "clang_combined": {
+        "samples_MB_s": [
+          3.856613,
+          3.745933,
+          3.753504,
+          3.904533,
+          4.08596,
+          3.301615,
+          3.568727,
+          3.963012
+        ],
+        "median_MB_s": 3.805058,
+        "mad_MB_s": 0.128714,
+        "ratio_to_same_compiler": 1.003083
+      }
+    },
+    "wikipedia/full": {
+      "gcc_base": {
+        "samples_MB_s": [
+          4.636304,
+          2.787099,
+          4.880801,
+          4.638267,
+          5.082465,
+          5.467345,
+          5.096879,
+          5.617608
+        ],
+        "median_MB_s": 4.981633,
+        "mad_MB_s": 0.344348,
+        "ratio_to_same_compiler": 1.0
+      },
+      "clang_base": {
+        "samples_MB_s": [
+          4.219036,
+          4.535139,
+          4.164872,
+          2.519705,
+          3.347029,
+          4.077322,
+          3.51424,
+          2.483024
+        ],
+        "median_MB_s": 3.795781,
+        "mad_MB_s": 0.436003,
+        "ratio_to_same_compiler": 1.0
+      },
+      "gcc_lto": {
+        "samples_MB_s": [
+          5.653225,
+          6.433842,
+          6.180041,
+          5.694684,
+          4.408887,
+          2.930783,
+          4.359651,
+          4.086546
+        ],
+        "median_MB_s": 5.031056,
+        "mad_MB_s": 0.807957,
+        "ratio_to_same_compiler": 1.009921
+      },
+      "clang_lto": {
+        "samples_MB_s": [
+          5.8044,
+          4.459341,
+          5.073564,
+          5.878633,
+          3.658565,
+          4.358762,
+          4.008451,
+          2.812143
+        ],
+        "median_MB_s": 4.409052,
+        "mad_MB_s": 0.7075,
+        "ratio_to_same_compiler": 1.161566
+      },
+      "gcc_native": {
+        "samples_MB_s": [
+          6.088284,
+          6.583879,
+          5.895664,
+          5.997737,
+          4.473264,
+          4.356674,
+          2.616379,
+          4.109785
+        ],
+        "median_MB_s": 5.184464,
+        "mad_MB_s": 0.865805,
+        "ratio_to_same_compiler": 1.040716
+      },
+      "clang_native": {
+        "samples_MB_s": [
+          5.54374,
+          5.929263,
+          6.215381,
+          6.021526,
+          4.42996,
+          4.344577,
+          4.45121,
+          4.380571
+        ],
+        "median_MB_s": 4.997475,
+        "mad_MB_s": 0.634901,
+        "ratio_to_same_compiler": 1.316587
+      },
+      "gcc_pgo": {
+        "samples_MB_s": [
+          5.8071,
+          5.591013,
+          5.131524,
+          6.144642,
+          3.317781,
+          3.469296,
+          4.445118,
+          4.34459
+        ],
+        "median_MB_s": 4.788321,
+        "mad_MB_s": 0.910736,
+        "ratio_to_same_compiler": 0.961195
+      },
+      "clang_pgo": {
+        "samples_MB_s": [
+          6.175662,
+          7.095928,
+          6.387481,
+          6.999175,
+          2.023762,
+          3.817481,
+          3.138508,
+          4.9351
+        ],
+        "median_MB_s": 5.555381,
+        "mad_MB_s": 1.49217,
+        "ratio_to_same_compiler": 1.463567
+      },
+      "gcc_combined": {
+        "samples_MB_s": [
+          5.82912,
+          5.618746,
+          6.210472,
+          6.028004,
+          3.096304,
+          2.905204,
+          2.313592,
+          1.817378
+        ],
+        "median_MB_s": 4.357525,
+        "mad_MB_s": 1.571037,
+        "ratio_to_same_compiler": 0.874718
+      },
+      "clang_combined": {
+        "samples_MB_s": [
+          3.472162,
+          3.500434,
+          3.465458,
+          3.594166,
+          2.904923,
+          3.531922,
+          3.689887,
+          3.416444
+        ],
+        "median_MB_s": 3.486298,
+        "mad_MB_s": 0.057739,
+        "ratio_to_same_compiler": 0.918467
+      }
+    }
+  },
+  "outputs": {
+    "mixed9/exact": {
+      "tokens": 4545,
+      "docs": 270,
+      "bytes": 21396,
+      "chars": 7555,
+      "loops": 17,
+      "checksum": 1660776
+    },
+    "mixed9/full": {
+      "tokens": 4545,
+      "docs": 270,
+      "bytes": 21396,
+      "chars": 7555,
+      "loops": 17,
+      "checksum": 9768564
+    },
+    "wikipedia/exact": {
+      "tokens": 14194,
+      "docs": 131,
+      "bytes": 68579,
+      "chars": 23459,
+      "loops": 6,
+      "checksum": 2328864
+    },
+    "wikipedia/full": {
+      "tokens": 14194,
+      "docs": 131,
+      "bytes": 68579,
+      "chars": 23459,
+      "loops": 6,
+      "checksum": 13626010
+    }
+  },
+  "order": [
+    [
+      "gcc_base",
+      "clang_base",
+      "gcc_lto",
+      "clang_lto",
+      "gcc_native",
+      "clang_native",
+      "gcc_pgo",
+      "clang_pgo",
+      "gcc_combined",
+      "clang_combined"
+    ],
+    [
+      "clang_combined",
+      "gcc_combined",
+      "clang_pgo",
+      "gcc_pgo",
+      "clang_native",
+      "gcc_native",
+      "clang_lto",
+      "gcc_lto",
+      "clang_base",
+      "gcc_base"
+    ]
+  ]
+}

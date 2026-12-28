@@ -1,0 +1,24 @@
+mixed9 hayate -d build/hayate.hyd
+2428eaa8c200be892f4b028c3cd5270d613b9cd5172880106a781a6a0db35c7b  -
+mixed9 hayate -d build/sorted.hyd
+2428eaa8c200be892f4b028c3cd5270d613b9cd5172880106a781a6a0db35c7b  -
+mixed9 hayate -d build/all.hyd
+2428eaa8c200be892f4b028c3cd5270d613b9cd5172880106a781a6a0db35c7b  -
+mixed9 hayate-compact -d build/hayate.hyd
+2428eaa8c200be892f4b028c3cd5270d613b9cd5172880106a781a6a0db35c7b  -
+wikipedia hayate -d build/hayate.hyd
+af71bbb8b4681c13e4d7d14fbf8dec33e202b302ffdcdedaa6c192f2c64eebd5  -
+wikipedia hayate -d build/sorted.hyd
+af71bbb8b4681c13e4d7d14fbf8dec33e202b302ffdcdedaa6c192f2c64eebd5  -
+wikipedia hayate -d build/all.hyd
+af71bbb8b4681c13e4d7d14fbf8dec33e202b302ffdcdedaa6c192f2c64eebd5  -
+wikipedia hayate-compact -d build/hayate.hyd
+af71bbb8b4681c13e4d7d14fbf8dec33e202b302ffdcdedaa6c192f2c64eebd5  -
+livedoor hayate -d build/hayate.hyd
+e4bc23cfbd320cb848c8742a53f5cbc79df8372c298d6fc493fe8ef6221cfc47  -
+livedoor hayate -d build/sorted.hyd
+e4bc23cfbd320cb848c8742a53f5cbc79df8372c298d6fc493fe8ef6221cfc47  -
+livedoor hayate -d build/all.hyd
+e4bc23cfbd320cb848c8742a53f5cbc79df8372c298d6fc493fe8ef6221cfc47  -
+livedoor hayate-compact -d build/hayate.hyd
+e4bc23cfbd320cb848c8742a53f5cbc79df8372c298d6fc493fe8ef6221cfc47  -

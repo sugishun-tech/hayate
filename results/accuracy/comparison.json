@@ -1,0 +1,62 @@
+{
+  "mode": "full",
+  "reference": {
+    "version": "0.996",
+    "source": "MECAB_DIC",
+    "sha256": {
+      "sys.dic": "4242671be3e04eb737ac98a15eceff3d73727c106a8d4b3eb3d26db459727a8f",
+      "unk.dic": "a55cbb28acef6c8b51757e176b7c158540649b6b4d9e5849785b44596017f51f",
+      "matrix.bin": "ee44d7350cdcb680ebd699f83e121be1dc63310f8832d55bcb537a068177611a",
+      "char.bin": "81bba502ae48fa005a374819f15e44452eb68086a8b323ec20a044d514400832"
+    }
+  },
+  "fields": [
+    "pos",
+    "lemma",
+    "reading",
+    "unknown",
+    "ctype",
+    "cform"
+  ],
+  "corpora": {
+    "gold.tsv": {
+      "documents": 40,
+      "identical_documents": {
+        "spans": 40,
+        "spans_and_pos": 40,
+        "spans_and_lemma": 40,
+        "spans_and_reading": 40,
+        "spans_and_unknown": 40,
+        "spans_and_ctype": 40,
+        "spans_and_cform": 40,
+        "all": 40
+      }
+    },
+    "gold_holdout.tsv": {
+      "documents": 80,
+      "identical_documents": {
+        "spans": 80,
+        "spans_and_pos": 80,
+        "spans_and_lemma": 80,
+        "spans_and_reading": 80,
+        "spans_and_unknown": 80,
+        "spans_and_ctype": 80,
+        "spans_and_cform": 80,
+        "all": 80
+      }
+    },
+    "mixed9": {
+      "documents": 270,
+      "identical_documents": {
+        "spans": 268,
+        "spans_and_pos": 264,
+        "spans_and_lemma": 266,
+        "spans_and_reading": 264,
+        "spans_and_unknown": 268,
+        "spans_and_ctype": 266,
+        "spans_and_cform": 266,
+        "all": 262
+      }
+    }
+  }
+}

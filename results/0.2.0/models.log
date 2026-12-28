@@ -1,0 +1,9 @@
+sha256sum -c models/SHA256SUMS
+models/balanced.bin: OK
+models/refine.bin: OK
+models/swift.bin: OK
+models/tags.bin: OK
+python3 -B tags/check.py models/tags.bin
+tag API and model validation passed
+sh precision/check.sh models/refine.bin
+HP: scalar/vector equality, block halos, five malformed inputs OK

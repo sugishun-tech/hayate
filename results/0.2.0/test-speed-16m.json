@@ -1,0 +1,466 @@
+{
+  "harness_sha256": "8b2d22d7c95e77b58b64ca63f9ee8db17a03ff788b108fd311517d1b64799cf6",
+  "task": "speed",
+  "dataset": "test",
+  "cpu": 2,
+  "engines": [
+    "jagger",
+    "swift",
+    "balanced",
+    "refine"
+  ],
+  "input_files": [
+    "../research/jagger-2026-12-03/model/kwdlc/test"
+  ],
+  "sample_bytes": 197279,
+  "sample_sha256": "3cb38a4332546779b139e372ddd8cd61657a686539648206a652b88b1871a302",
+  "sentences": 2195,
+  "chars": 65028,
+  "files": {
+    "../research/jagger-2026-12-03/model/kwdlc/patterns.cp2i": {
+      "bytes": 2228226,
+      "sha256": "0dbc88537f55a3195f7d2403e3c66cea7f7bd6f56b348bb2515ac473221ab7e0"
+    },
+    "../research/jagger-2026-12-03/model/kwdlc/patterns.da": {
+      "bytes": 14942208,
+      "sha256": "fd71befa7dd56ceb87035c8a0eb329cabc96e66c21d4a20b830c55e316effed0"
+    },
+    "../research/jagger-2026-12-03/model/kwdlc/patterns.fs": {
+      "bytes": 91192154,
+      "sha256": "74bc68815d8ea573e9e27599a9b64eaa857edd8823e4e2dd69ab8446400eb575"
+    },
+    "../research/jagger-2026-12-03/src/jagger": {
+      "bytes": 26280,
+      "sha256": "230ebe99417cffecc8da498c94fb4aef7a0c876b968113e86c3b217571967c57"
+    },
+    "build/hayate": {
+      "bytes": 213448,
+      "sha256": "09d9ec0c01a010a8578d46141d4ae5d04923e58ee79f827ef1b33b1f9b1cb1f4"
+    },
+    "models/balanced.bin": {
+      "bytes": 26345504,
+      "sha256": "980a79806cd8c51aff9f29215a569a228ea2bcba0b1d043a377193aeafa819e9"
+    },
+    "models/refine.bin": {
+      "bytes": 6244784,
+      "sha256": "aadd593e909f015a1e9eef72d02739c8bdb1fb40592cdf26bf5148e9abdefea8"
+    },
+    "models/swift.bin": {
+      "bytes": 2818080,
+      "sha256": "8b8a6cab4e3d47bc5cf3e22837cda1b55d29d65cc6fa2c420b414385998517c4"
+    },
+    "models/tags.bin": {
+      "bytes": 45069546,
+      "sha256": "31c85cbc46aeb0a1b9bfe3135b47e3a02030cea157eb3ba59843ce47957db242"
+    }
+  },
+  "copies": 86,
+  "bytes_per_trial": 16965994,
+  "warmups_per_condition": 1,
+  "rounds": 7,
+  "order": [
+    [
+      "jagger/wakati",
+      "swift/wakati",
+      "balanced/wakati",
+      "refine/wakati",
+      "jagger/full",
+      "swift/full",
+      "balanced/full",
+      "refine/full"
+    ],
+    [
+      "swift/full",
+      "balanced/full",
+      "refine/full",
+      "jagger/full",
+      "swift/wakati",
+      "balanced/wakati",
+      "refine/wakati",
+      "jagger/wakati"
+    ],
+    [
+      "balanced/wakati",
+      "refine/wakati",
+      "jagger/wakati",
+      "swift/wakati",
+      "balanced/full",
+      "refine/full",
+      "jagger/full",
+      "swift/full"
+    ],
+    [
+      "refine/full",
+      "jagger/full",
+      "swift/full",
+      "balanced/full",
+      "refine/wakati",
+      "jagger/wakati",
+      "swift/wakati",
+      "balanced/wakati"
+    ],
+    [
+      "refine/wakati",
+      "balanced/wakati",
+      "swift/wakati",
+      "jagger/wakati",
+      "refine/full",
+      "balanced/full",
+      "swift/full",
+      "jagger/full"
+    ],
+    [
+      "jagger/full",
+      "refine/full",
+      "balanced/full",
+      "swift/full",
+      "jagger/wakati",
+      "refine/wakati",
+      "balanced/wakati",
+      "swift/wakati"
+    ],
+    [
+      "swift/wakati",
+      "jagger/wakati",
+      "refine/wakati",
+      "balanced/wakati",
+      "swift/full",
+      "jagger/full",
+      "refine/full",
+      "balanced/full"
+    ]
+  ],
+  "results": {
+    "jagger/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "../research/jagger-2026-12-03/src/jagger",
+        "-m",
+        "../research/jagger-2026-12-03/model/kwdlc",
+        "-w"
+      ],
+      "output_bytes": 231059,
+      "output_sha256": "bb5a3f233d0e83ea8931a0370c7b76139f7be0f691b7c922fe1697b1e22d4e69",
+      "sentences": 2195,
+      "tokens": 35975,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true,
+      "seconds": [
+        0.158998799,
+        0.19549046,
+        0.163225069,
+        0.688394108,
+        0.309212466,
+        0.946685022,
+        0.25337386100000003
+      ],
+      "MB_s": {
+        "median": 66.96031679447786,
+        "mad": 36.98201328963441,
+        "min": 17.921477160541787,
+        "max": 106.70517077301949
+      },
+      "GB_s": 0.06696031679447786,
+      "sentences_s": 745025.5494192434,
+      "chars_s": 22071763.748352874,
+      "tokens_s": 12210612.364627464
+    },
+    "jagger/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "../research/jagger-2026-12-03/src/jagger",
+        "-m",
+        "../research/jagger-2026-12-03/model/kwdlc"
+      ],
+      "output_bytes": 1970194,
+      "output_sha256": "6ee6df2e125cb6f31eaf7f078ad7ea4e342eea3bfcc6149752ba8c1e77bc5df0",
+      "sentences": 2195,
+      "tokens": 35975,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true,
+      "seconds": [
+        0.210616393,
+        0.23360988600000002,
+        0.208014566,
+        0.228431824,
+        0.487584214,
+        0.46275848500000005,
+        0.216213114
+      ],
+      "MB_s": {
+        "median": 74.27158660695193,
+        "mad": 6.282418512678049,
+        "min": 34.79602807649552,
+        "max": 81.56156718371346
+      },
+      "GB_s": 0.07427158660695193,
+      "sentences_s": 826373.4741267924,
+      "chars_s": 24481737.71094171,
+      "tokens_s": 13543865.93699834
+    },
+    "swift/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "swift",
+        "-w"
+      ],
+      "output_bytes": 230849,
+      "output_sha256": "cd3127111073b1ecf141c117d0a2f10f7dca4da0f3b5104d3c9dc19d9153fc6d",
+      "sentences": 2195,
+      "tokens": 35765,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true,
+      "seconds": [
+        0.087429883,
+        0.11637950100000001,
+        0.079841622,
+        0.309822551,
+        0.23392369200000002,
+        0.17948740200000002,
+        0.102237832
+      ],
+      "MB_s": {
+        "median": 145.7816355476554,
+        "mad": 51.256929016998754,
+        "min": 54.76035861572905,
+        "max": 212.49560786728506
+      },
+      "GB_s": 0.1457816355476554,
+      "sentences_s": 1622021.0464727802,
+      "chars_s": 48053204.83372754,
+      "tokens_s": 26428967.073849194
+    },
+    "swift/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "swift"
+      ],
+      "output_bytes": 1460027,
+      "output_sha256": "157097df919c82ae0ae1906df62809c0c927f6fff5794a0ea78c80f13a74d552",
+      "sentences": 2195,
+      "tokens": 35765,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true,
+      "seconds": [
+        0.419888947,
+        0.44227096400000004,
+        0.45470555100000004,
+        0.440548447,
+        0.772340374,
+        1.019170729,
+        0.87076724
+      ],
+      "MB_s": {
+        "median": 37.31204504252907,
+        "mad": 3.0938625699902005,
+        "min": 16.646861528928387,
+        "max": 40.40590761251927
+      },
+      "GB_s": 0.03731204504252907,
+      "sentences_s": 415147.7798871208,
+      "chars_s": 12298965.754213983,
+      "tokens_s": 6764355.511463725
+    },
+    "balanced/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "balanced",
+        "-w"
+      ],
+      "output_bytes": 230976,
+      "output_sha256": "f07a8a3de2500fcdaac3c1f0e6eb816c150f860d1b288bbea484e85e27234f48",
+      "sentences": 2195,
+      "tokens": 35892,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true,
+      "seconds": [
+        0.194130772,
+        0.22556867900000002,
+        0.19433787700000002,
+        1.498931102,
+        0.3290071,
+        0.776024291,
+        1.0961393860000002
+      ],
+      "MB_s": {
+        "median": 51.567257971028596,
+        "mad": 35.73427203385047,
+        "min": 11.318728377416777,
+        "max": 87.39466610682412
+      },
+      "GB_s": 0.051567257971028596,
+      "sentences_s": 573756.6149788258,
+      "chars_s": 16997833.785349924,
+      "tokens_s": 9381900.876911167
+    },
+    "balanced/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "balanced"
+      ],
+      "output_bytes": 1470883,
+      "output_sha256": "e516ea9752d501c1557167e92d4c37da18936f23fb1b390bc834b320ac1e7ad6",
+      "sentences": 2195,
+      "tokens": 35892,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true,
+      "seconds": [
+        0.621880372,
+        0.6817753480000001,
+        0.8823040230000001,
+        1.072364777,
+        1.49750025,
+        2.4272510730000003,
+        0.825678431
+      ],
+      "MB_s": {
+        "median": 19.229192611309216,
+        "mad": 5.65582860538634,
+        "min": 6.9897977134399225,
+        "max": 27.281764731432947
+      },
+      "GB_s": 0.019229192611309218,
+      "sentences_s": 213951.19491595015,
+      "chars_s": 6338413.805464422,
+      "tokens_s": 3498467.5571404477
+    },
+    "refine/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "refine",
+        "-w"
+      ],
+      "output_bytes": 230954,
+      "output_sha256": "e4a7d61758b18579b3fe8106b022a3448e68ca8cb0ac1acec2e28c1557f3ed15",
+      "sentences": 2195,
+      "tokens": 35870,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true,
+      "seconds": [
+        0.406680814,
+        0.400519151,
+        0.424241645,
+        1.373269402,
+        2.630902125,
+        0.9161508880000001,
+        0.862704515
+      ],
+      "MB_s": {
+        "median": 19.66605448912018,
+        "mad": 13.21731820251279,
+        "min": 6.448736286607393,
+        "max": 42.360006900144455
+      },
+      "GB_s": 0.01966605448912018,
+      "sentences_s": 218811.88369577503,
+      "chars_s": 6482414.201808136,
+      "tokens_s": 3575755.0196662643
+    },
+    "refine/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "refine"
+      ],
+      "output_bytes": 1470771,
+      "output_sha256": "1bbfab3c2ec430f278720842859e3257151282ca58699427c0fc5ed4eaa5f9ea",
+      "sentences": 2195,
+      "tokens": 35870,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true,
+      "seconds": [
+        1.084063385,
+        0.9827738130000001,
+        1.0705800460000001,
+        0.9901620280000001,
+        1.7085607690000002,
+        1.7434385860000001,
+        1.2350575750000001
+      ],
+      "MB_s": {
+        "median": 15.650370849855795,
+        "mad": 1.613005295882024,
+        "min": 9.731340201047953,
+        "max": 17.26337614573782
+      },
+      "GB_s": 0.015650370849855794,
+      "sentences_s": 174131.88436393873,
+      "chars_s": 5158746.321830619,
+      "tokens_s": 2845608.5157788075
+    }
+  },
+  "ratio_reference": "jagger",
+  "paired_speed_ratios": {
+    "swift/wakati": {
+      "median": 2.044360634356852,
+      "mad": 0.36459350767016874,
+      "min": 1.321851854150797,
+      "max": 5.274381440988265
+    },
+    "swift/full": {
+      "median": 0.50160023145358,
+      "mad": 0.04412931309217211,
+      "min": 0.24830184700104244,
+      "max": 0.631307426639851
+    },
+    "balanced/wakati": {
+      "median": 0.8399035304888094,
+      "mad": 0.09993170710940669,
+      "min": 0.23115113300016024,
+      "max": 1.2199167384052931
+    },
+    "balanced/full": {
+      "median": 0.2618611627509015,
+      "mad": 0.06373759023762054,
+      "min": 0.19065126395352508,
+      "max": 0.34264935903783955
+    },
+    "refine/wakati": {
+      "median": 0.3909670521117822,
+      "mad": 0.09726989787815676,
+      "min": 0.11753096516275763,
+      "max": 1.0333287173542531
+    },
+    "refine/full": {
+      "median": 0.23070145848897367,
+      "mad": 0.036400652325807054,
+      "min": 0.1750631860219148,
+      "max": 0.28537715652067625
+    }
+  }
+}

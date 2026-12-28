@@ -1,0 +1,6 @@
+cc -std=c17 -Wall -Wextra -Wpedantic -Iinclude -pthread -g -O1 -fno-omit-frame-pointer -fno-pie -no-pie -fsanitize=address,undefined src/hayate.c src/io.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c tests/native.c -o build/sanitize
+ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 build/sanitize build/hayate.hyd 30000
+native OK, 30000 valid + 30000 arbitrary/mutated inputs
+cc -std=c17 -Wall -Wextra -Wpedantic -Iinclude -pthread -g -O1 -fno-omit-frame-pointer -fno-pie -no-pie -fsanitize=address,undefined src/hayate.c src/io.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c tests/learned.c -o build/learned-asan
+ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 build/learned-asan 20000
+learned OK, 20000 random inputs, all three segmenters, tags, threads, batch, stream

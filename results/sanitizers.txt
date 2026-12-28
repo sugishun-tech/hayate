@@ -1,0 +1,13 @@
+cc -std=c17 -Wall -Wextra -Wpedantic -Iinclude -pthread -g -O1 -fno-omit-frame-pointer -fno-pie -no-pie -fsanitize=address,undefined src/hayate.c src/io.c tests/native.c -o build/sanitize
+cc -std=c17 -Wall -Wextra -Wpedantic -Iinclude -pthread -g -O1 -fno-omit-frame-pointer -fno-pie -no-pie -fsanitize=thread src/hayate.c src/io.c tests/native.c -o build/tsan
+cc -std=c17 -Wall -Wextra -Wpedantic -Iinclude -pthread -O3 -g -UNDEBUG -DCOUNT_ALLOCATIONS src/hayate.c src/io.c tests/native.c -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc -o build/test
+TSAN_OPTIONS=halt_on_error=1 build/tsan build/hayate.hyd 1000
+native OK, 1000 valid + 1000 arbitrary/mutated inputs
+build/test build/hayate.hyd 100000
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 build/sanitize build/hayate.hyd 30000
+allocation calls after warmup = 0 (10000 analyses)
+native OK, 100000 valid + 100000 arbitrary/mutated inputs
+==46==LeakSanitizer has encountered a fatal error.
+==46==HINT: For debugging, try setting environment variable LSAN_OPTIONS=verbosity=1:log_threads=1
+==46==HINT: LeakSanitizer does not work under ptrace (strace, gdb, etc)
+make: *** [Makefile:67: sanitize] Error 1

@@ -1,0 +1,5 @@
+mixed9/exact 0.767x
+mixed9/fast 0.836x
+jobs/search 0.517x
+query/search 0.711x
+check output counts, CPU load and possible performance regression

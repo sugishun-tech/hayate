@@ -1,0 +1,2 @@
+allocation calls after warmup = 0 (10000 analyses)
+native OK, 100000 valid + 100000 arbitrary/mutated inputs

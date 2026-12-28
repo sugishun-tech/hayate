@@ -1,0 +1,45 @@
+tools/train-models.sh "../research/jagger-2026-12-03/model/kwdlc"
+f9a46a68bdf0e7f20f60e576885d6b610832983ac0548d7514719db5c85290cd  ../research/jagger-2026-12-03/model/kwdlc/dict
+98905dc44586ef8a8e1869c991be617efdeaa0bb236d4d3cc54a8c2ff498edc2  ../research/jagger-2026-12-03/model/kwdlc/train.JAG
+a7a9603580321577e4aeca838600e98bfaf2608920121f876c2e4cb3167f71a4  ../research/jagger-2026-12-03/model/kwdlc/dev.JAG
+train 12271 docs, dev 1585 docs, 341177 / 41754 gaps
+1 97.500415
+2 97.714245
+3 97.765935
+4 97.808239
+5 97.808343
+6 97.817654
+7 97.829192
+8 97.848336
+9 97.852790
+10 97.852994
+train 12271 docs, dev 1585 docs, 341177 / 41754 gaps
+1 98.183715
+2 98.345764
+3 98.539749
+4 98.614958
+5 98.676014
+6 98.706835
+7 98.698208
+8 98.731411
+9 98.724514
+10 98.742109
+11 98.754242
+12 98.748222
+13 98.751839
+14 98.746915
+15 98.751484
+637278 surfaces, 82604 minimal states, 304767 edges, 361778 slots
+dev epoch=1 float=0.987776 q8=0.987871 TP=20769 FP=239 FN=271
+dev epoch=5 float=0.991074 q8=0.991169 TP=20876 FP=208 FN=164
+dev epoch=10 float=0.991274 q8=0.991250 TP=20844 FP=172 FN=196
+dev epoch=15 float=0.991425 q8=0.991497 TP=20873 FP=191 FN=167
+dev epoch=20 float=0.991592 q8=0.991520 TP=20872 FP=189 FN=168
+train docs 12271 JUMAN surfaces 722348 seen 17355
+ambiguous 1377
+records, groups, tree nodes, hot, cold, bytes, base, first cold (740099, 1076, 132536, 65536, 1048576, 18533334, 722351, 32770)
+model bytes 45069546
+980a79806cd8c51aff9f29215a569a228ea2bcba0b1d043a377193aeafa819e9  build/retrained/balanced.bin
+aadd593e909f015a1e9eef72d02739c8bdb1fb40592cdf26bf5148e9abdefea8  build/retrained/refine.bin
+8b8a6cab4e3d47bc5cf3e22837cda1b55d29d65cc6fa2c420b414385998517c4  build/retrained/swift.bin
+31c85cbc46aeb0a1b9bfe3135b47e3a02030cea157eb3ba59843ce47957db242  build/retrained/tags.bin

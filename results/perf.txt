@@ -1,0 +1,21 @@
+perf_event_open(cycles:u): No such file or directory (errno 2)
+perf version 6.12.117
+event syntax error: 'topdown-retiring/metric-id=topdown!1retiring/,TOPDOWN.SL..'
+                     \___ Bad event or PMU
+
+Unable to find PMU or event on a PMU of 'topdown-retiring'
+{"samples_MB_s":[6.719694,6.106415,7.022280,8.886250,9.479763],"MB_s":7.022280,"GB_s":0.00702228,"chars_s":2479590.8,"tokens_s":1491692.9,"docs_s":88615.4,"p50_us":6.2240,"p95_us":16.4530,"p99_us":159.8230,"latency_n":2430,"open_ms":8.9652,"first_pass_ms":8.5410,"rss_KiB":28268,"bytes":21396,"docs":270,"chars":7555,"tokens":4545,"loops":47,"checksum":5216540}
+
+ Performance counter stats for 'build/speed build/hayate.hyd exact build/corpora/mixed9.txt 1000000 5':
+
+            724.17 msec task-clock:u                     #    0.991 CPUs utilized             
+                 0      context-switches:u               #    0.000 /sec                      
+                 0      cpu-migrations:u                 #    0.000 /sec                      
+               670      page-faults:u                    #  925.199 /sec                      
+
+       0.730772705 seconds time elapsed
+
+       0.713623000 seconds user
+       0.011851000 seconds sys
+
+

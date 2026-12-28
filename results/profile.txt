@@ -1,0 +1,32 @@
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total           
+ time   seconds   seconds    calls  ms/call  ms/call  name    
+ 51.95      0.68     0.68  4837909     0.00     0.00  relax
+ 18.47      0.92     0.24   155014     0.00     0.01  exact
+ 17.32      1.14     0.23  3765801     0.00     0.00  child
+  4.62      1.20     0.06  3046588     0.00     0.00  prepare
+  3.08      1.24     0.04        1    40.02    40.02  validate
+  2.31      1.27     0.03                             _init
+  0.77      1.28     0.01  3046588     0.00     0.00  first
+  0.77      1.29     0.01   116910     0.00     0.01  one
+  0.77      1.30     0.01                             frame_dummy
+  0.00      1.30     0.00  3271315     0.00     0.00  decode
+  0.00      1.30     0.00   213902     0.00     0.00  tie_less
+  0.00      1.30     0.00   116912     0.00     0.00  check
+  0.00      1.30     0.00   116910     0.00     0.01  hy_analyze
+  0.00      1.30     0.00    72031     0.00     0.00  category
+  0.00      1.30     0.00     4870     0.00     0.00  now
+  0.00      1.30     0.00       11     0.00     0.00  grow
+  0.00      1.30     0.00        1     0.00     0.00  hy_close
+  0.00      1.30     0.00        1     0.00     0.00  hy_free
+  0.00      1.30     0.00        1     0.00     0.00  hy_new
+  0.00      1.30     0.00        1     0.00    40.02  hy_open
+  0.00      1.30     0.00        1     0.00     0.00  hy_parse_mode
+
+ %         the percentage of the total running time of the
+time       program used by this function.
+
+cumulative a running sum of the number of seconds accounted
+ seconds   for by this function and those listed above it.

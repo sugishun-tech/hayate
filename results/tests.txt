@@ -1,0 +1,12 @@
+build/test build/hayate.hyd 10000
+allocation calls after warmup = 0 (10000 analyses)
+native OK, 10000 valid + 10000 arbitrary/mutated inputs
+PYTHONPATH=python python3 tests/test_api.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.474s
+
+OK
+PYTHONPATH=python python3 tests/differential.py
+exhaustive oracle: 882 inputs x 2 compiled models OK
+dictionary: non-BMP, atomicity, 16 malformed files OK

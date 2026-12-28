@@ -1,0 +1,717 @@
+{
+  "files": {
+    "../research/jagger-2026-12-03/model/kwdlc/patterns.cp2i": {
+      "bytes": 2228226,
+      "sha256": "0dbc88537f55a3195f7d2403e3c66cea7f7bd6f56b348bb2515ac473221ab7e0"
+    },
+    "../research/jagger-2026-12-03/model/kwdlc/patterns.da": {
+      "bytes": 14942208,
+      "sha256": "fd71befa7dd56ceb87035c8a0eb329cabc96e66c21d4a20b830c55e316effed0"
+    },
+    "../research/jagger-2026-12-03/model/kwdlc/patterns.fs": {
+      "bytes": 91192154,
+      "sha256": "74bc68815d8ea573e9e27599a9b64eaa857edd8823e4e2dd69ab8446400eb575"
+    },
+    "../research/jagger-2026-12-03/src/jagger": {
+      "bytes": 26280,
+      "sha256": "230ebe99417cffecc8da498c94fb4aef7a0c876b968113e86c3b217571967c57"
+    },
+    "build/hayate": {
+      "bytes": 213448,
+      "sha256": "09d9ec0c01a010a8578d46141d4ae5d04923e58ee79f827ef1b33b1f9b1cb1f4"
+    },
+    "models/balanced.bin": {
+      "bytes": 26345504,
+      "sha256": "980a79806cd8c51aff9f29215a569a228ea2bcba0b1d043a377193aeafa819e9"
+    },
+    "models/refine.bin": {
+      "bytes": 6244784,
+      "sha256": "aadd593e909f015a1e9eef72d02739c8bdb1fb40592cdf26bf5148e9abdefea8"
+    },
+    "models/swift.bin": {
+      "bytes": 2818080,
+      "sha256": "8b8a6cab4e3d47bc5cf3e22837cda1b55d29d65cc6fa2c420b414385998517c4"
+    },
+    "models/tags.bin": {
+      "bytes": 45069546,
+      "sha256": "31c85cbc46aeb0a1b9bfe3135b47e3a02030cea157eb3ba59843ce47957db242"
+    }
+  },
+  "commands": {
+    "jagger/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "../research/jagger-2026-12-03/src/jagger",
+        "-m",
+        "../research/jagger-2026-12-03/model/kwdlc",
+        "-w"
+      ],
+      "output_bytes": 231059,
+      "output_sha256": "bb5a3f233d0e83ea8931a0370c7b76139f7be0f691b7c922fe1697b1e22d4e69",
+      "sentences": 2195,
+      "tokens": 35975,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "jagger/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "../research/jagger-2026-12-03/src/jagger",
+        "-m",
+        "../research/jagger-2026-12-03/model/kwdlc"
+      ],
+      "output_bytes": 1970194,
+      "output_sha256": "6ee6df2e125cb6f31eaf7f078ad7ea4e342eea3bfcc6149752ba8c1e77bc5df0",
+      "sentences": 2195,
+      "tokens": 35975,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "swift/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "swift",
+        "-w"
+      ],
+      "output_bytes": 230849,
+      "output_sha256": "cd3127111073b1ecf141c117d0a2f10f7dca4da0f3b5104d3c9dc19d9153fc6d",
+      "sentences": 2195,
+      "tokens": 35765,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "swift/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "swift"
+      ],
+      "output_bytes": 1460027,
+      "output_sha256": "157097df919c82ae0ae1906df62809c0c927f6fff5794a0ea78c80f13a74d552",
+      "sentences": 2195,
+      "tokens": 35765,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "balanced/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "balanced",
+        "-w"
+      ],
+      "output_bytes": 230976,
+      "output_sha256": "f07a8a3de2500fcdaac3c1f0e6eb816c150f860d1b288bbea484e85e27234f48",
+      "sentences": 2195,
+      "tokens": 35892,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "balanced/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "balanced"
+      ],
+      "output_bytes": 1470883,
+      "output_sha256": "e516ea9752d501c1557167e92d4c37da18936f23fb1b390bc834b320ac1e7ad6",
+      "sentences": 2195,
+      "tokens": 35892,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "refine/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "refine",
+        "-w"
+      ],
+      "output_bytes": 230954,
+      "output_sha256": "e4a7d61758b18579b3fe8106b022a3448e68ca8cb0ac1acec2e28c1557f3ed15",
+      "sentences": 2195,
+      "tokens": 35870,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "refine/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-m",
+        "refine"
+      ],
+      "output_bytes": 1470771,
+      "output_sha256": "1bbfab3c2ec430f278720842859e3257151282ca58699427c0fc5ed4eaa5f9ea",
+      "sentences": 2195,
+      "tokens": 35870,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    }
+  },
+  "engines": [
+    "jagger",
+    "swift",
+    "balanced",
+    "refine"
+  ],
+  "cpu": 2,
+  "input_files": [
+    "../research/jagger-2026-12-03/model/kwdlc/test"
+  ],
+  "dataset": "test",
+  "sample_sha256": "3cb38a4332546779b139e372ddd8cd61657a686539648206a652b88b1871a302",
+  "sample_bytes": 197279,
+  "bytes_per_trial": 8482997,
+  "warmups": 1,
+  "rounds": 8,
+  "copies": 43,
+  "seconds": [
+    {
+      "jagger/wakati": {
+        "wall": 0.08399825600000001,
+        "cpu": 0.08354199999999978
+      },
+      "swift/wakati": {
+        "wall": 0.046445229000000005,
+        "cpu": 0.04596
+      },
+      "balanced/wakati": {
+        "wall": 0.09468309300000001,
+        "cpu": 0.09422600000000014
+      },
+      "refine/wakati": {
+        "wall": 0.19404010100000002,
+        "cpu": 0.19357999999999986
+      },
+      "jagger/full": {
+        "wall": 0.10107052600000001,
+        "cpu": 0.10066199999999981
+      },
+      "swift/full": {
+        "wall": 0.28196358400000004,
+        "cpu": 0.28151800000000016
+      },
+      "balanced/full": {
+        "wall": 0.525397294,
+        "cpu": 0.49311000000000016
+      },
+      "refine/full": {
+        "wall": 0.429979131,
+        "cpu": 0.42796800000000035
+      }
+    },
+    {
+      "swift/full": {
+        "wall": 0.37474289600000005,
+        "cpu": 0.37400099999999936
+      },
+      "balanced/full": {
+        "wall": 0.582197818,
+        "cpu": 0.5803560000000001
+      },
+      "refine/full": {
+        "wall": 0.47723812800000004,
+        "cpu": 0.46962300000000035
+      },
+      "jagger/full": {
+        "wall": 0.16354987,
+        "cpu": 0.15901799999999966
+      },
+      "swift/wakati": {
+        "wall": 0.045687803000000006,
+        "cpu": 0.04530600000000007
+      },
+      "balanced/wakati": {
+        "wall": 0.113861428,
+        "cpu": 0.11344499999999957
+      },
+      "refine/wakati": {
+        "wall": 0.193315126,
+        "cpu": 0.19186700000000023
+      },
+      "jagger/wakati": {
+        "wall": 0.08895602400000001,
+        "cpu": 0.08856100000000033
+      }
+    },
+    {
+      "balanced/wakati": {
+        "wall": 0.096321235,
+        "cpu": 0.09590999999999994
+      },
+      "refine/wakati": {
+        "wall": 0.19297011,
+        "cpu": 0.19228700000000032
+      },
+      "jagger/wakati": {
+        "wall": 0.075662594,
+        "cpu": 0.07520399999999938
+      },
+      "swift/wakati": {
+        "wall": 0.043833195000000005,
+        "cpu": 0.04346099999999975
+      },
+      "balanced/full": {
+        "wall": 0.301075723,
+        "cpu": 0.3006510000000011
+      },
+      "refine/full": {
+        "wall": 0.40532110600000004,
+        "cpu": 0.40490099999999973
+      },
+      "jagger/full": {
+        "wall": 0.10786996300000001,
+        "cpu": 0.10740699999999936
+      },
+      "swift/full": {
+        "wall": 0.30855791800000004,
+        "cpu": 0.27975500000000064
+      }
+    },
+    {
+      "refine/full": {
+        "wall": 0.50617226,
+        "cpu": 0.5017429999999994
+      },
+      "jagger/full": {
+        "wall": 0.11413490200000001,
+        "cpu": 0.113626
+      },
+      "swift/full": {
+        "wall": 0.22299594,
+        "cpu": 0.22256500000000035
+      },
+      "balanced/full": {
+        "wall": 0.28828749400000003,
+        "cpu": 0.2878660000000002
+      },
+      "refine/wakati": {
+        "wall": 0.18481507500000002,
+        "cpu": 0.18431599999999904
+      },
+      "jagger/wakati": {
+        "wall": 0.07352663200000001,
+        "cpu": 0.07279500000000105
+      },
+      "swift/wakati": {
+        "wall": 0.054439979000000006,
+        "cpu": 0.05400999999999989
+      },
+      "balanced/wakati": {
+        "wall": 0.107718537,
+        "cpu": 0.10729699999999909
+      }
+    },
+    {
+      "refine/wakati": {
+        "wall": 0.19333419500000001,
+        "cpu": 0.1929180000000006
+      },
+      "balanced/wakati": {
+        "wall": 0.092152918,
+        "cpu": 0.09149200000000057
+      },
+      "swift/wakati": {
+        "wall": 0.043334272,
+        "cpu": 0.04289800000000099
+      },
+      "jagger/wakati": {
+        "wall": 0.13009014600000002,
+        "cpu": 0.11215499999999778
+      },
+      "refine/full": {
+        "wall": 0.43971436500000005,
+        "cpu": 0.42553200000000224
+      },
+      "balanced/full": {
+        "wall": 0.313270992,
+        "cpu": 0.2981529999999992
+      },
+      "swift/full": {
+        "wall": 0.213239705,
+        "cpu": 0.21265099999999926
+      },
+      "jagger/full": {
+        "wall": 0.115570294,
+        "cpu": 0.11487900000000018
+      }
+    },
+    {
+      "jagger/full": {
+        "wall": 0.099376775,
+        "cpu": 0.09862899999999897
+      },
+      "refine/full": {
+        "wall": 0.406975042,
+        "cpu": 0.4064370000000004
+      },
+      "balanced/full": {
+        "wall": 0.30727844400000004,
+        "cpu": 0.30670100000000033
+      },
+      "swift/full": {
+        "wall": 0.305779756,
+        "cpu": 0.2805129999999991
+      },
+      "jagger/wakati": {
+        "wall": 0.088052849,
+        "cpu": 0.0862620000000014
+      },
+      "refine/wakati": {
+        "wall": 0.20109665300000001,
+        "cpu": 0.20057299999999856
+      },
+      "balanced/wakati": {
+        "wall": 0.096396515,
+        "cpu": 0.09564100000000231
+      },
+      "swift/wakati": {
+        "wall": 0.045500379,
+        "cpu": 0.04499499999999834
+      }
+    },
+    {
+      "swift/wakati": {
+        "wall": 0.048662621,
+        "cpu": 0.048170999999999964
+      },
+      "jagger/wakati": {
+        "wall": 0.08571260800000001,
+        "cpu": 0.08516600000000096
+      },
+      "refine/wakati": {
+        "wall": 0.18147331800000002,
+        "cpu": 0.18095899999999965
+      },
+      "balanced/wakati": {
+        "wall": 0.100105287,
+        "cpu": 0.09958300000000087
+      },
+      "swift/full": {
+        "wall": 0.216724733,
+        "cpu": 0.21613400000000027
+      },
+      "jagger/full": {
+        "wall": 0.098821214,
+        "cpu": 0.09827299999999894
+      },
+      "refine/full": {
+        "wall": 0.393155721,
+        "cpu": 0.3926980000000011
+      },
+      "balanced/full": {
+        "wall": 0.28179122900000003,
+        "cpu": 0.2812139999999985
+      }
+    },
+    {
+      "balanced/full": {
+        "wall": 0.38704392000000004,
+        "cpu": 0.3730760000000011
+      },
+      "swift/full": {
+        "wall": 0.23071945900000002,
+        "cpu": 0.22967599999999777
+      },
+      "jagger/full": {
+        "wall": 0.113086847,
+        "cpu": 0.11232300000000173
+      },
+      "refine/full": {
+        "wall": 0.401314889,
+        "cpu": 0.4005629999999982
+      },
+      "balanced/wakati": {
+        "wall": 0.102731267,
+        "cpu": 0.1022210000000019
+      },
+      "swift/wakati": {
+        "wall": 0.043056324,
+        "cpu": 0.0421649999999989
+      },
+      "jagger/wakati": {
+        "wall": 0.075674297,
+        "cpu": 0.07116300000000031
+      },
+      "refine/wakati": {
+        "wall": 0.20114458300000002,
+        "cpu": 0.20021400000000078
+      }
+    }
+  ],
+  "stats": {
+    "jagger/wakati": {
+      "wall": {
+        "MB_s": {
+          "median": 99.98019589127946,
+          "mad": 8.368547943306353,
+          "min": 65.20860542350377,
+          "max": 115.37312085775937
+        },
+        "ratio": {
+          "median": 1.0,
+          "mad": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        }
+      },
+      "cpu": {
+        "MB_s": {
+          "median": 100.57357235636584,
+          "mad": 8.506380223432423,
+          "min": 75.63636931033095,
+          "max": 119.2051627952723
+        },
+        "ratio": {
+          "median": 1.0,
+          "mad": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        }
+      }
+    },
+    "jagger/full": {
+      "wall": {
+        "MB_s": {
+          "median": 76.82703694278345,
+          "mad": 5.26513640753484,
+          "min": 51.86795318149748,
+          "max": 85.84186184962269
+        },
+        "ratio": {
+          "median": 1.0,
+          "mad": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        }
+      },
+      "cpu": {
+        "MB_s": {
+          "median": 77.25158391535601,
+          "mad": 5.214600954378987,
+          "min": 53.34614320391413,
+          "max": 86.3207289896522
+        },
+        "ratio": {
+          "median": 1.0,
+          "mad": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        }
+      }
+    },
+    "swift/wakati": {
+      "wall": {
+        "MB_s": {
+          "median": 186.05553154695343,
+          "mad": 8.587612580215065,
+          "min": 155.82292932185,
+          "max": 197.02093007289704
+        },
+        "ratio": {
+          "median": 1.7849543672321586,
+          "mad": 0.10453152721976,
+          "min": 1.3505999331851322,
+          "max": 3.0020152640385884
+        }
+      },
+      "cpu": {
+        "MB_s": {
+          "median": 187.88490983148216,
+          "mad": 8.582338589597242,
+          "min": 157.06345121273867,
+          "max": 201.18574647219782
+        },
+        "ratio": {
+          "median": 1.7928521220068299,
+          "mad": 0.11470978098719276,
+          "min": 1.3478059618589373,
+          "max": 2.6144575504684413
+        }
+      }
+    },
+    "swift/full": {
+      "wall": {
+        "MB_s": {
+          "median": 33.42650916692202,
+          "mad": 5.699812002656849,
+          "min": 22.63684539599651,
+          "max": 39.78150785755401
+        },
+        "ratio": {
+          "median": 0.44620395961252934,
+          "mad": 0.07668630661713513,
+          "min": 0.3249946180217372,
+          "max": 0.541973616029904
+        }
+      },
+      "cpu": {
+        "MB_s": {
+          "median": 33.62878786851165,
+          "mad": 3.9908204622568366,
+          "min": 22.68174951403877,
+          "max": 39.89163935274242
+        },
+        "ratio": {
+          "median": 0.4399331002518675,
+          "mad": 0.06329856941945158,
+          "min": 0.3516022430332971,
+          "max": 0.5402231825855537
+        }
+      }
+    },
+    "balanced/wakati": {
+      "wall": {
+        "MB_s": {
+          "median": 86.37091228257376,
+          "mad": 3.5094704828202694,
+          "min": 74.5028158262691,
+          "max": 92.0534822348219
+        },
+        "ratio": {
+          "median": 0.8208740452704815,
+          "mad": 0.07526388883194296,
+          "min": 0.6825810491651962,
+          "max": 1.411676904251692
+        }
+      },
+      "cpu": {
+        "MB_s": {
+          "median": 86.81633191981794,
+          "mad": 3.5206828553049903,
+          "min": 74.77629688395285,
+          "max": 92.7184562584701
+        },
+        "ratio": {
+          "median": 0.8196681984331321,
+          "mad": 0.07460600116216759,
+          "min": 0.6784439453106953,
+          "max": 1.2258448826126556
+        }
+      }
+    },
+    "balanced/full": {
+      "wall": {
+        "MB_s": {
+          "median": 27.34282769467066,
+          "mad": 2.421828862825164,
+          "min": 14.570643753254325,
+          "max": 30.103836198535472
+        },
+        "ratio": {
+          "median": 0.3370494916192651,
+          "mad": 0.03836692397010549,
+          "min": 0.19236971174807765,
+          "max": 0.39590653210922844
+        }
+      },
+      "cpu": {
+        "MB_s": {
+          "median": 27.937139667903317,
+          "mad": 1.8799553685517871,
+          "min": 14.61688515325076,
+          "max": 30.165628311535144
+        },
+        "ratio": {
+          "median": 0.33552007165335324,
+          "mad": 0.042114736692559884,
+          "min": 0.20413700796982373,
+          "max": 0.39471837591101394
+        }
+      }
+    },
+    "refine/wakati": {
+      "wall": {
+        "MB_s": {
+          "median": 43.87953920981225,
+          "mad": 0.9288228947637336,
+          "min": 42.173628906526396,
+          "max": 46.74514740508573
+        },
+        "ratio": {
+          "median": 0.4353772720484451,
+          "mad": 0.037238138322020414,
+          "min": 0.3762184189668185,
+          "max": 0.6728770665737637
+        }
+      },
+      "cpu": {
+        "MB_s": {
+          "median": 44.044183033882646,
+          "mad": 0.9485281486093413,
+          "min": 42.29381322511036,
+          "max": 46.87800551506151
+        },
+        "ratio": {
+          "median": 0.4308205025199193,
+          "mad": 0.037795700217794825,
+          "min": 0.3554346848871709,
+          "max": 0.5813609927533846
+        }
+      }
+    },
+    "refine/full": {
+      "wall": {
+        "MB_s": {
+          "median": 20.28644007903005,
+          "mad": 0.9229723469530686,
+          "min": 16.759110821284434,
+          "max": 21.57668462364814
+        },
+        "ratio": {
+          "median": 0.2570921279656819,
+          "mad": 0.01747057943305208,
+          "min": 0.22548628405673593,
+          "max": 0.3427007617463456
+        }
+      },
+      "cpu": {
+        "MB_s": {
+          "median": 20.403327491101464,
+          "mad": 0.678058236734115,
+          "min": 16.907056002774347,
+          "max": 21.60183397929191
+        },
+        "ratio": {
+          "median": 0.25775907056889913,
+          "mad": 0.01882079567825487,
+          "min": 0.22646255154531333,
+          "max": 0.3386077768763445
+        }
+      }
+    }
+  },
+  "runner_sha256": "415f8934e0433c0165ca67d18c7832741b782bcf5cf19af92c7f9520cba9ecd1",
+  "helper_sha256": "8b2d22d7c95e77b58b64ca63f9ee8db17a03ff788b108fd311517d1b64799cf6"
+}

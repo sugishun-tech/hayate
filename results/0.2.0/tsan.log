@@ -1,0 +1,6 @@
+cc -std=c17 -Wall -Wextra -Wpedantic -Iinclude -pthread -g -O1 -fno-omit-frame-pointer -fno-pie -no-pie -fsanitize=thread src/hayate.c src/io.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c tests/native.c -o build/tsan
+TSAN_OPTIONS=halt_on_error=1 build/tsan build/hayate.hyd 1000
+native OK, 1000 valid + 1000 arbitrary/mutated inputs
+cc -std=c17 -Wall -Wextra -Wpedantic -Iinclude -pthread -g -O1 -fno-omit-frame-pointer -fno-pie -no-pie -fsanitize=thread src/hayate.c src/io.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c tests/learned.c -o build/learned-tsan
+TSAN_OPTIONS=halt_on_error=1 build/learned-tsan 5000
+learned OK, 5000 random inputs, all three segmenters, tags, threads, batch, stream

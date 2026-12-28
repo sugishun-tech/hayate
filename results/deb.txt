@@ -1,0 +1,21 @@
+usr/bin/hayate: OK
+usr/bin/hayate-dict: OK
+usr/include/hayate.h: OK
+usr/lib/python3/dist-packages/hayate.py: OK
+usr/lib/x86_64-linux-gnu/libhayate.so: OK
+usr/share/doc/hayate/IPADIC-COPYING: OK
+usr/share/doc/hayate/NOTICE.md: OK
+usr/share/doc/hayate/README.md: OK
+usr/share/doc/hayate/changelog.gz: OK
+usr/share/doc/hayate/copyright: OK
+usr/share/hayate/hayate.hyd: OK
+usr/share/hayate/ipa.tsv.gz: OK
+usr/share/hayate/ipadic/matrix.def: OK
+usr/share/hayate/ipadic/unk.def: OK
+東京	名詞	トウキョウ
+で	助詞	デ
+働い	動詞	ハタライ
+た	助動詞	タ
+すもも も もも も もも の うち
+['求人', 'を', '探す']
+求人検索エンジン を 作る

@@ -1,0 +1,15 @@
+Package: hayate
+Version: 0.2.0
+Architecture: amd64
+Depends: libc6 (>= 2.34), python3 (>= 3.9)
+checksums OK
+51fc9a5f6df6de7cef12a91b7e6157abfe26337e5b2d380fdb9e0cc3086b5e62  build/hayate_0.2.0_amd64.deb
+models/balanced.bin: OK
+models/refine.bin: OK
+models/swift.bin: OK
+models/tags.bin: OK
+swift, both formats OK
+balanced, both formats OK
+refine, both formats OK
+full, both formats OK
+system Python module OK

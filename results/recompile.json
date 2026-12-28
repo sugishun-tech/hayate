@@ -1,0 +1,61 @@
+{
+  "corpus": "mixed9",
+  "cpu": 4,
+  "sha256": "a18be4c2a1dc2b0bfa9189fc33a8a2164811b2fce25dede1a01dfb59014b0617",
+  "executables": {
+    "default": "04b0362f534627659927a5ee065c05f92e32eca35cb4fc93fd437a62ae51df4d",
+    "baseline": "04b0362f534627659927a5ee065c05f92e32eca35cb4fc93fd437a62ae51df4d"
+  },
+  "blocks_MB_s": [
+    {
+      "default": 4.843857,
+      "baseline": 4.949767
+    },
+    {
+      "baseline": 4.93382,
+      "default": 4.934641
+    },
+    {
+      "baseline": 3.757879,
+      "default": 4.910867
+    },
+    {
+      "default": 4.365768,
+      "baseline": 4.401897
+    },
+    {
+      "default": 4.717835,
+      "baseline": 4.2426
+    },
+    {
+      "baseline": 4.320487,
+      "default": 4.597086
+    },
+    {
+      "baseline": 4.241933,
+      "default": 4.221566
+    },
+    {
+      "default": 4.533963,
+      "baseline": 4.436613
+    },
+    {
+      "default": 4.808411,
+      "baseline": 5.0757
+    },
+    {
+      "baseline": 2.684499,
+      "default": 4.919949
+    }
+  ],
+  "default_over": {
+    "baseline": {
+      "median_ratio": 1.0110544083415012,
+      "bootstrap_95": [
+        0.9869008422073224,
+        1.185419574530635
+      ],
+      "wins": 6
+    }
+  }
+}

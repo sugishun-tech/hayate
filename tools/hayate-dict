@@ -1,0 +1,165 @@
+#!/usr/bin/python3
+"""Compile a UTF-8 lexicon into a little-endian, mmap-ready Hayate model."""
+import argparse
+import array
+import csv
+import itertools
+from functools import lru_cache
+import os
+import struct
+import sys
+import tempfile
+from pathlib import Path
+
+CATS = 'DEFAULT SPACE KANJI SYMBOL NUMERIC ALPHA HIRAGANA KATAKANA KANJINUMERIC GREEK CYRILLIC'.split()
+POS = '* 名詞 動詞 形容詞 助詞 助動詞 副詞 接続詞 感動詞 連体詞 接頭詞 記号 その他'.split()
+def mini():
+    n = len(POS)
+    mat = array.array('h', [0]) * (n*n)
+    for i, a in enumerate(POS):
+        for j, b in enumerate(POS):
+            if a == b == '名詞': mat[i*n+j] = 150
+            if a == b == '助詞': mat[i*n+j] = 250
+            if a == '*' and b in ('助詞','助動詞'): mat[i*n+j] = 450
+            if a == '助詞' and b == '助動詞': mat[i*n+j] = 200
+            if a in ('動詞','形容詞') and b == '助動詞': mat[i*n+j] = -120
+    unk = []
+    for k in CATS:
+        p = '記号' if k in ('SYMBOL','SPACE','DEFAULT') else '名詞'
+        unk.append([(POS.index(p),POS.index(p),3000,('*',p,'*','*','*'))])
+    return n,mat,unk
+
+def ipa(path):
+    with (path/'matrix.def').open('rb') as f:
+        n,m = map(int,next(f).split())
+        if n != m or not 1 <= n <= 65535: raise ValueError('non-square matrix')
+        mat = array.array('h')
+        for row in f:
+            x,y,c = map(int,row.split())
+            if x*n+y != len(mat) or not 0 <= y < n: raise ValueError('matrix order')
+            mat.append(c)
+        if len(mat) != n*n: raise ValueError('matrix length')
+    unk = [[] for _ in CATS]
+    with (path/'unk.def').open(encoding='euc_jp') as f:
+        for k,l,r,w,p,*rest in csv.reader(f):
+            unk[CATS.index(k)].append((int(l),int(r),int(w),('*',p,'*','*','*')))
+    return n,mat,unk
+
+def rows(paths,ipadic,n):
+    for path in paths:
+        with open(path,encoding='utf8') as f:
+            for no, line in enumerate(f,1):
+                if not line.strip() or line.startswith('# ' ) or line.strip()=='#': continue
+                cols = line.rstrip('\r\n').split('\t')
+                try:
+                    s,base,pos,reading,ct,cf,w,*pair = cols
+                    if pair:
+                        l,r = map(int,pair)
+                    elif ipadic:
+                        l = r = 1285
+                    else:
+                        l = r = POS.index(pos) if pos in POS else POS.index('その他')
+                    if (not all(cols) or any(c.isspace() for c in s) or '\0' in line
+                            or not 0 <= l < n or not 0 <= r < n or abs(int(w))>1000000):
+                        raise ValueError('invalid value')
+                    yield s,(l,r,int(w),(base,pos,reading,ct,cf))
+                except ValueError as e:
+                    raise ValueError(f'{path}:{no}: {e}') from None
+
+def build(args):
+    if sys.byteorder!='little': raise ValueError('little endian only')
+    n,mat,unk = ipa(args.ipa) if args.ipa else mini()
+    # Node 0 contains non-BMP initial characters. 1..11 are unknown templates.
+    nodes = [[0,0,{}] for _ in range(1+len(CATS))]
+    root = array.array('I',[0])*65536
+    words,meta,pool = bytearray(),bytearray(),bytearray(b'*\0')
+    offsets = {'*':0}
+    def intern(s):
+        if s not in offsets:
+            offsets[s] = len(pool)
+            pool.extend(s.encode()+b'\0')
+        return offsets[s]
+    # If an alternative beats a word even in the least favourable pair of
+    # adjacent contexts, it cannot occur in any minimum-cost path.
+    @lru_cache(maxsize=131072)
+    def worst(a,b,transpose):
+        if a==b: return 0
+        if transpose: x,y=mat[a::n],mat[b::n]
+        else: x,y=mat[n*a:n*a+n],mat[n*b:n*b+n]
+        return max(i-j for i,j in zip(x,y))
+    def reduce_group(group):
+        group=list(group)
+        for j,(l,r,w,f) in enumerate(group):
+            dominated=False
+            for i,(ll,rr,ww,_) in enumerate(group):
+                if i==j: continue
+                if ll==l and rr==r:
+                    if (ww,i)<(w,j): dominated=True; break
+                elif ww + worst(ll,l,True) + worst(rr,r,False) < w:
+                    dominated=True; break
+            if not dominated: yield l,r,w,f
+    def finish(index, group):
+        node = nodes[index]
+        node[0] = len(words)//8
+        if not args.keep_all: group=reduce_group(group)
+        for l,r,w,feat in group:
+            if l>=n or r>=n: raise ValueError('context id')
+            words.extend(struct.pack('<HHi',l,r,w))
+            meta.extend(struct.pack('<5I',*map(intern,feat)))
+            node[1]+=1
+        if not node[1]: raise ValueError('empty category')
+    for i,group in enumerate(unk,1): finish(i,group)
+    entries = sorted(rows(args.lexicons, args.ipa,n),key=lambda v:v[0])
+    for s,items in itertools.groupby(entries,key=lambda v:v[0]):
+        node = 0
+        for ch in s:
+            cp = ord(ch)
+            children = root if not node and cp<65536 else nodes[node][2]
+            child = children[cp] if children is root else children.get(cp)
+            if not child:
+                child = children[cp] = len(nodes)
+                nodes.append([0,0,{}])
+            node = child
+        finish(node,(item for _,item in items))
+    del entries,offsets
+    idx,edges = bytearray(),bytearray()
+    for start,count,children in nodes:
+        off = len(edges)//8
+        size = len(children)
+        if not args.sorted and size>=args.threshold:
+            cap = 1 << (2*size-1).bit_length()
+            slots = [(0,0)]*cap
+            for key,child in children.items():
+                j = ((key*2654435761)&0xffffffff) >> (32-(cap.bit_length()-1))
+                while slots[j][1]: j=(j+1)&(cap-1)
+                slots[j]=(key,child)
+            size = cap | 0x80000000
+        else:
+            slots = sorted(children.items())
+        idx.extend(struct.pack('<4I',start,count,off,size))
+        for slot in slots: edges.extend(struct.pack('<2I',*slot))
+    pool.extend(b'\0'*(-len(pool)%4))
+    header = struct.pack('<8s6I',b'HAYATE02',n,len(nodes),len(edges)//8,len(words)//8,len(pool),int(bool(args.ipa)))
+    tmp = tempfile.NamedTemporaryFile(dir=args.output.parent,delete=False)
+    try:
+        with tmp:
+            for block in (header,root,idx,edges,words,meta,pool,mat):
+                tmp.write(block)
+            print(f'{len(nodes)} nodes, {len(words)//8} entries including unknowns, {tmp.tell()} bytes',file=sys.stderr)
+        os.chmod(tmp.name,0o644)
+        os.replace(tmp.name,args.output)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--ipa',type=Path,help='IPADIC source directory for matrix/unk.def')
+    p.add_argument('--keep-all',action='store_true',help='do not remove dominated analyses')
+    p.add_argument('--sorted',action='store_true',help='use only sorted edges')
+    p.add_argument('--threshold',type=int,default=7)
+    p.add_argument('-o','--output',type=Path,required=True)
+    p.add_argument('lexicons',nargs='+')
+    a=p.parse_args()
+    if a.threshold < 2: p.error('threshold >= 2 required')
+    try: build(a)
+    except (ValueError,OSError,struct.error,OverflowError) as e: p.error(str(e))

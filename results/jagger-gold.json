@@ -1,0 +1,283 @@
+{
+  "test_sha256": "3cb38a4332546779b139e372ddd8cd61657a686539648206a652b88b1871a302",
+  "reference_sha256": "d2003b07a351f96519e7a5a990be7537b51a34cb3d9be1b62e3de478447d6d29",
+  "docs": 2195,
+  "chars": 65028,
+  "results": {
+    "jagger-w": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "../research/jagger-2026-12-03/src/jagger",
+        "-m",
+        "../research/jagger-2026-12-03/model/kwdlc",
+        "-w"
+      ],
+      "boundary": {
+        "tp": 33379,
+        "pred": 33780,
+        "gold": 33674,
+        "precision": 0.988129070455891,
+        "recall": 0.9912395319831324,
+        "f1": 0.9896818572656921
+      },
+      "word": {
+        "tp": 35079,
+        "pred": 35975,
+        "gold": 35869,
+        "precision": 0.9750938151494093,
+        "recall": 0.9779754105216203,
+        "f1": 0.9765324870552865
+      },
+      "exact_sentences": 1773,
+      "sentence_accuracy": 0.8077448747152619
+    },
+    "mecab-w": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "../research/mecab-bench/mecab-0.996/src/mecab",
+        "-r",
+        "/dev/null",
+        "-d",
+        "../research/mecab-bench/dic",
+        "-Owakati"
+      ],
+      "boundary": {
+        "tp": 32448,
+        "pred": 35865,
+        "gold": 33674,
+        "precision": 0.9047260560434964,
+        "recall": 0.9635920888519333,
+        "f1": 0.9332317117013474
+      },
+      "word": {
+        "tp": 30544,
+        "pred": 38060,
+        "gold": 35869,
+        "precision": 0.8025223331581713,
+        "recall": 0.8515431152248459,
+        "f1": 0.8263063209295405
+      },
+      "exact_sentences": 365,
+      "sentence_accuracy": 0.1662870159453303
+    },
+    "hayate-exact-w": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-d",
+        "build/hayate.hyd",
+        "-m",
+        "exact",
+        "-w"
+      ],
+      "boundary": {
+        "tp": 32508,
+        "pred": 35926,
+        "gold": 33674,
+        "precision": 0.9048599899794021,
+        "recall": 0.9653738789570588,
+        "f1": 0.9341379310344827
+      },
+      "word": {
+        "tp": 30622,
+        "pred": 38121,
+        "gold": 35869,
+        "precision": 0.8032842790063219,
+        "recall": 0.8537176949454961,
+        "f1": 0.827733477496959
+      },
+      "exact_sentences": 365,
+      "sentence_accuracy": 0.1662870159453303
+    },
+    "hayate-fast-w": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-d",
+        "build/hayate.hyd",
+        "-m",
+        "fast",
+        "-w"
+      ],
+      "boundary": {
+        "tp": 30070,
+        "pred": 33767,
+        "gold": 33674,
+        "precision": 0.8905144075576746,
+        "recall": 0.8929738076854546,
+        "f1": 0.8917424118859447
+      },
+      "word": {
+        "tp": 27450,
+        "pred": 35962,
+        "gold": 35869,
+        "precision": 0.7633057115844503,
+        "recall": 0.7652847863057236,
+        "f1": 0.7642939677854965
+      },
+      "exact_sentences": 214,
+      "sentence_accuracy": 0.09749430523917996
+    },
+    "hayate-point-w": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-d",
+        "build/hayate.hyd",
+        "-m",
+        "point",
+        "-w"
+      ],
+      "boundary": {
+        "tp": 23137,
+        "pred": 24409,
+        "gold": 33674,
+        "precision": 0.9478880740710394,
+        "recall": 0.6870879610381897,
+        "f1": 0.7966874989239536
+      },
+      "word": {
+        "tp": 18048,
+        "pred": 26604,
+        "gold": 35869,
+        "precision": 0.6783942264321154,
+        "recall": 0.5031642922858178,
+        "f1": 0.5777856033806604
+      },
+      "exact_sentences": 68,
+      "sentence_accuracy": 0.030979498861047835
+    }
+  },
+  "train_overlap_sentences": 20,
+  "unseen_unique": {
+    "docs": 2168,
+    "results": {
+      "jagger-w": {
+        "boundary": {
+          "tp": 33237,
+          "pred": 33636,
+          "gold": 33530,
+          "precision": 0.9881377095968605,
+          "recall": 0.9912615568147928,
+          "f1": 0.9896971682101063
+        },
+        "word": {
+          "tp": 34912,
+          "pred": 35804,
+          "gold": 35698,
+          "precision": 0.9750865825047481,
+          "recall": 0.9779819597736568,
+          "f1": 0.9765321249755251
+        },
+        "exact_sentences": 1748,
+        "sentence_accuracy": 0.8062730627306273
+      },
+      "mecab-w": {
+        "boundary": {
+          "tp": 32312,
+          "pred": 35713,
+          "gold": 33530,
+          "precision": 0.90476857166858,
+          "recall": 0.9636743215031315,
+          "f1": 0.933292896032812
+        },
+        "word": {
+          "tp": 30400,
+          "pred": 37881,
+          "gold": 35698,
+          "precision": 0.8025131332330192,
+          "recall": 0.8515883242758698,
+          "f1": 0.826322727952269
+        },
+        "exact_sentences": 350,
+        "sentence_accuracy": 0.16143911439114392
+      },
+      "hayate-exact-w": {
+        "boundary": {
+          "tp": 32372,
+          "pred": 35774,
+          "gold": 33530,
+          "precision": 0.9049030021803545,
+          "recall": 0.9654637637936176,
+          "f1": 0.9342029320096964
+        },
+        "word": {
+          "tp": 30478,
+          "pred": 37942,
+          "gold": 35698,
+          "precision": 0.8032786885245902,
+          "recall": 0.8537733206342092,
+          "f1": 0.8277566539923954
+        },
+        "exact_sentences": 350,
+        "sentence_accuracy": 0.16143911439114392
+      },
+      "hayate-fast-w": {
+        "boundary": {
+          "tp": 29946,
+          "pred": 33625,
+          "gold": 33530,
+          "precision": 0.8905873605947955,
+          "recall": 0.8931106471816284,
+          "f1": 0.8918472191199464
+        },
+        "word": {
+          "tp": 27324,
+          "pred": 35793,
+          "gold": 35698,
+          "precision": 0.7633894895649987,
+          "recall": 0.7654210319905878,
+          "f1": 0.7644039109818019
+        },
+        "exact_sentences": 200,
+        "sentence_accuracy": 0.09225092250922509
+      },
+      "hayate-point-w": {
+        "boundary": {
+          "tp": 23042,
+          "pred": 24305,
+          "gold": 33530,
+          "precision": 0.9480353836659123,
+          "recall": 0.6872054876230241,
+          "f1": 0.7968185354888908
+        },
+        "word": {
+          "tp": 17962,
+          "pred": 26473,
+          "gold": 35698,
+          "precision": 0.6785026253163601,
+          "recall": 0.5031654434422096,
+          "f1": 0.5778256743497773
+        },
+        "exact_sentences": 56,
+        "sentence_accuracy": 0.025830258302583026
+      }
+    }
+  },
+  "boundary_exact_minus_mecab": {
+    "documents": 700,
+    "replicates": 2000,
+    "seed": 20261228,
+    "delta": 0.000906219333135283,
+    "percentile_95": [
+      0.0005024649059088837,
+      0.0013533506538488949
+    ]
+  },
+  "sha256": {
+    "../research/jagger-2026-12-03/src/jagger": "230ebe99417cffecc8da498c94fb4aef7a0c876b968113e86c3b217571967c57",
+    "../research/mecab-bench/mecab-0.996/src/mecab": "355ae5483d43cf1bff83ab4c38fc075f8b49e2323777016c318e37044b55f8c6",
+    "build/hayate": "c14b78a68fd87f66f09c65405bd756cf2a2c95a6376a50ce6c826ecc0bcaead2",
+    "build/hayate.hyd": "0cd2367a18d66128663c515a1771f0636c99f0ad9c017fbad7d873533cb46492"
+  }
+}

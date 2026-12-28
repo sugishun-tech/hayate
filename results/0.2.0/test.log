@@ -1,0 +1,31 @@
+cc -std=c17 -Wall -Wextra -Wpedantic -Iinclude -pthread -O3 -g -UNDEBUG -DCOUNT_ALLOCATIONS src/hayate.c src/io.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c tests/native.c -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc -o build/test
+cc -std=c17 -Wall -Wextra -Wpedantic -Iinclude -pthread -O3 -g -UNDEBUG src/hayate.c src/io.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c tests/learned.c -o build/learned-test
+cc -std=c17 -Wall -Wextra -Wpedantic -Iinclude -pthread -O3 -g -UNDEBUG -DHY_SCALAR -DHP_SCALAR src/hayate.c src/io.c swift/swift.c balanced/balanced.c precision/precision.c tags/tags.c tests/learned.c -o build/learned-scalar
+build/learned-test 10000
+learned OK, 10000 random inputs, all three segmenters, tags, threads, batch, stream
+build/learned-scalar 2000
+learned OK, 2000 random inputs, all three segmenters, tags, threads, batch, stream
+python3 bench/race/check.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.056s
+
+OK
+PYTHONPATH=python python3 tests/test_learned.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.973s
+
+OK
+build/test build/hayate.hyd 10000
+allocation calls after warmup = 0 (10000 analyses)
+native OK, 10000 valid + 10000 arbitrary/mutated inputs
+PYTHONPATH=python python3 tests/test_api.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 1.916s
+
+OK
+PYTHONPATH=python python3 tests/differential.py
+exhaustive oracle: 882 inputs x 2 compiled models OK
+dictionary: non-BMP, atomicity, 16 malformed files OK
