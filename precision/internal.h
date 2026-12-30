@@ -15,14 +15,14 @@ enum {
     HP_FEAT=HP_CTX2+(1<<17),
     HP_TYPE=HP_FEAT, HP_TMAX=HP_TYPE+(8+64+512+4096)*8,
     HP_BIAS=HP_TMAX, HP_TOTAL=HP_TMAX+1, HP_TBL=(1<<18),
-    HP_LIMIT=256, HP_PAD=12
+    HP_LIMIT=256, HP_PAD=12, HP_FEATURES=7
 };
 typedef struct { uint32_t cp,next; } HpEdge;
 typedef struct { uint8_t s[3]; } HpMarks;
 /* Serialized fields are all little-endian; backend targets 64-bit Linux. */
 typedef struct {
     char magic[8];
-    uint32_t mode,reserved;
+    uint32_t features,reserved;
     int16_t types[HP_TBL];
     int8_t weights[HP_FEAT];
     uint8_t padding[(4-HP_FEAT%4)];
@@ -35,7 +35,8 @@ struct hp_model {
     const HpEdge *edges;
     size_t bytes;
     uint8_t kinds[65536];
-    int16_t pair[3][65536];
+    int16_t lengths[512][64];
+    uint64_t pair[3][65536];
 };
 static inline uint32_t hp_next(const hp_model *m,uint32_t state,uint32_t c) {
     if (c>=65536) return 0;

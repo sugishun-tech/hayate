@@ -9,7 +9,6 @@ typedef struct {
     const hy_text *in;
     hy_output *out;
     size_t docs;
-    hy_mode mode;
     atomic_size_t cursor;
 } Job;
 
@@ -22,7 +21,7 @@ static void *process(void *p) {
         hy_output *r=job->out+i;
         const hy_token *t=NULL;
         r->count=0;
-        r->status=w?hy_analyze(w,job->in[i].data,job->in[i].size,job->mode,&t,&r->count):HY_NOMEM;
+        r->status=w?hy_analyze(w,job->in[i].data,job->in[i].size,&t,&r->count):HY_NOMEM;
         if (r->status==HY_OK && r->count) {
             if (r->capacity<r->count || !r->tokens) r->status=HY_SIZE;
             else memcpy(r->tokens,t,r->count*sizeof *t);
@@ -32,12 +31,12 @@ static void *process(void *p) {
     return NULL;
 }
 int hy_batch(const hy_model *m, const hy_text *in, hy_output *out,
-             size_t docs, hy_mode mode, unsigned threads) {
+             size_t docs, unsigned threads) {
     if (!m || (docs && (!in || !out)) || threads<1 || threads>256 ||
-        docs>SIZE_MAX/sizeof(hy_output) || (unsigned)mode>HY_PRACTICAL_SEG) return HY_INVALID;
+        docs>SIZE_MAX/sizeof(hy_output)) return HY_INVALID;
     if (!docs) return HY_OK;
     if (threads>docs) threads=(unsigned)docs;
-    Job j={m,in,out,docs,mode,0};
+    Job j={m,in,out,docs,0};
     pthread_t ids[255];
     unsigned n=0;
     for (;n+1<threads;n++) if (pthread_create(ids+n,NULL,process,&j)) break;
@@ -47,20 +46,19 @@ int hy_batch(const hy_model *m, const hy_text *in, hy_output *out,
 }
 struct hy_stream {
     hy_worker *w;
-    hy_mode mode;
     hy_sink sink;
     void *ctx;
     char *buf;
     size_t size,cap;
     int finished;
 };
-hy_stream *hy_stream_new(const hy_model *m, hy_mode mode, hy_sink sink, void *ctx) {
-    if (!m || (unsigned)mode>HY_PRACTICAL_SEG || !sink) return NULL;
+hy_stream *hy_stream_new(const hy_model *m, hy_sink sink, void *ctx) {
+    if (!m || !sink) return NULL;
     hy_stream *s=calloc(1,sizeof *s);
     if (!s) return NULL;
     s->w=hy_new(m);
     if (!s->w) { free(s); return NULL; }
-    s->mode=mode; s->sink=sink; s->ctx=ctx;
+    s->sink=sink; s->ctx=ctx;
     return s;
 }
 void hy_stream_free(hy_stream *s) {
@@ -69,7 +67,7 @@ void hy_stream_free(hy_stream *s) {
 static int emit(hy_stream *s, const char *p, size_t n) {
     const hy_token *tokens;
     size_t count;
-    int r=hy_analyze(s->w,p,n,s->mode,&tokens,&count);
+    int r=hy_analyze(s->w,p,n,&tokens,&count);
     return r ? r : s->sink(s->ctx,(hy_text){p,n},tokens,count);
 }
 int hy_feed(hy_stream *s, const char *p, size_t n, int last) {

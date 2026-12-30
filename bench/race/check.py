@@ -39,14 +39,14 @@ class Check(unittest.TestCase):
     def test_decoding(self):
         x="猫\t名詞,普通名詞,*,*,*,ねこ,*\nEOS\n".encode()
         y="猫\t猫\t名詞\tねこ\t*\t*\t0\nEOS\n".encode()
-        self.assertEqual(inspect(x,"full","jagger",["猫"])[0],inspect(y,"full","balanced",["猫"])[0])
+        self.assertEqual(inspect(x,"full","jagger",["猫"])[0],inspect(y,"full","hayate",["猫"])[0])
         with self.assertRaises(ValueError):
             inspect(x,"full","jagger",["犬"])
         with self.assertRaises(ValueError):
             inspect(x,"full","jagger",["猫","猫"])
         with self.assertRaises(ValueError):
             inspect(x[:-4],"full","jagger",["猫"])
-        self.assertEqual(inspect("甲 乙\n".encode(),"wakati","balanced",["甲　乙"])[1],[["甲","乙"]])
+        self.assertEqual(inspect("甲 乙\n".encode(),"wakati","hayate",["甲　乙"])[1],[["甲","乙"]])
 
     def test_mecab(self):
         x = ("猫\t名詞,一般,*,*,*,*,猫,ネコ,ネコ\n"
@@ -69,30 +69,28 @@ class Check(unittest.TestCase):
         tags = [counts(gold,gold)]
         spans = [counts(gold,gold,tags=False)]
         self.assertEqual(set(report(spans)), {"boundary","word","word_sentence"})
-        scores = {"mecab-juman":tags,"mecab":spans,"balanced":tags}
+        scores = {"mecab-juman":tags,"mecab":spans,"hayate":tags}
         d = paired(scores,[(0,1)],10)["differences"]
         self.assertEqual(set(d["mecab"]), {"boundary","word"})
-        self.assertIn("joint",d["balanced"])
-        scores = {"mecab":spans,"balanced":tags}
-        self.assertEqual(set(paired(scores,[(0,1)],10)["differences"]["balanced"]), {"boundary","word"})
+        self.assertIn("joint",d["hayate"])
+        scores = {"mecab":spans,"hayate":tags}
+        self.assertEqual(set(paired(scores,[(0,1)],10)["differences"]["hayate"]), {"boundary","word"})
 
     def test_command_pair(self):
-        a = SimpleNamespace(root=Path("unused"), engines=["mecab","mecab-juman","balanced","practical"],
+        a = SimpleNamespace(root=Path("unused"), engines=["mecab","mecab-juman","hayate"],
                             mecab="mecab",mecab_dic=Path("ipa"),mecab_juman=Path("juman"),
-                            new=Path("build/hayate"),model_file=[],formats=("wakati","full"),
+                            formats=("wakati","full"),
                             dataset="gold_holdout",cpu=2)
         with patch("run.shutil.which", return_value="/bin/mecab"), patch.dict("os.environ",HAYATE_MODELS="target"):
             _, cmds, files, _, sample = setup(a)
         self.assertEqual(sample.count(b"\n"),80)
         self.assertIn(Path("target/refine.bin"),files)
-        self.assertNotIn(Path("target/practical.bin"),files)
-        self.assertEqual(cmds["practical","wakati"][-3:],["-m","practical","-w"])
-        for name, flag in [("mecab","-Owakati"), ("mecab-juman","-Owakati"), ("balanced","-w")]:
+        for name, flag in [("mecab","-Owakati"), ("mecab-juman","-Owakati"), ("hayate","-w")]:
             self.assertEqual(cmds[name,"wakati"],cmds[name,"full"]+[flag])
         self.assertEqual(cmds["mecab","full"][-2:],["-d","ipa"])
         self.assertEqual(cmds["mecab-juman","full"][-2:],["-d","juman"])
-        self.assertEqual(cmds["balanced","full"][-4:],["-M","target","-m","balanced"])
-        for f in ["ipa/sys.dic","juman/matrix.bin","target/balanced.bin","target/tags.bin"]:
+        self.assertEqual(cmds["hayate","full"],["taskset","-c","2","build/hayate"])
+        for f in ["ipa/sys.dic","juman/matrix.bin","build/hayate","target/tags.bin"]:
             self.assertIn(Path(f),files)
 
     def test_local_spaces(self):
@@ -132,43 +130,66 @@ class Check(unittest.TestCase):
         p=paired({"first":left*4,"second":right*4},[(0,1),(1,4)],100)
         self.assertEqual(p["differences"]["second"]["boundary"]["percentile_95"],[1.,1.])
 
-    def test_same_mode_comparison(self):
+    def test_unknown_engine_rejected(self):
+        for name in ("practical", "unknown"):
+            with self.assertRaisesRegex(ValueError,"Unknown engine"):
+                setup(SimpleNamespace(engines=[name],root=Path("unused")))
+
+    def test_matching_comparison(self):
         common = dict(dataset="test",sample_bytes=1000,sample_sha256="abc",cpu=2,
-                      engines=["mecab","balanced"],files={"bin":"1","model":"2"})
+                      input_files=["test"],engines=["mecab","mecab-juman","jagger","hayate"],
+                      files={"build/hayate":"1","model":"2"})
         accuracy = dict(common, task="accuracy",harness_sha256="h",outputs={},
                         all={"mecab":{"word":{"f1":.9}},
-                             "balanced":{"word":{"f1":.91},"joint":{"f1":.8}}})
+                             "mecab-juman":{"word":{"f1":.90},"joint":{"f1":.79}},
+                             "jagger":{"word":{"f1":.92},"joint":{"f1":.83}},
+                             "hayate":{"word":{"f1":.91},"joint":{"f1":.8}}})
         speed = dict(common, task="speed",harness_sha256="h",results={},
                      bytes_per_trial=1000000,copies=1000,rounds=3)
-        for name,cmd,times in [("mecab",["mecab"],[2,1,4]),
-                               ("balanced",["hayate","-m","balanced"],[1,2,2])]:
+        for name,cmd,times in [("mecab",["mecab"],[3,1,4]),
+                               ("mecab-juman",["mecab","-d","juman"],[3,3,4]),
+                               ("jagger",["jagger","-m","kwdlc"],[2,4,4]),
+                               ("hayate",["build/hayate"],[1,2,2])]:
             for fmt in ("wakati","full"):
                 label = name+"/"+fmt
-                extra = ["-Owakati" if name=="mecab" else "-w"] if fmt=="wakati" else []
-                item = dict(argv=cmd+extra,output_sha256="ok")
+                extra = ["-Owakati" if name.startswith("mecab") else "-w"] if fmt=="wakati" else []
+                item = dict(argv=["taskset","-c","2"]+cmd+extra,output_sha256="ok")
                 accuracy["outputs"][label] = item
                 speed["results"][label] = dict(item,seconds=times)
-        result = compare(accuracy,speed,"balanced")
-        delta = result["mode_vs"]["mecab"]
+        result = compare(accuracy,speed)
+        delta = result["hayate_vs"]["mecab"]
         self.assertAlmostEqual(delta["word_f1_pp"],1.)
         self.assertNotIn("joint_f1_pp",delta)
         self.assertEqual(delta["full_ratio"],2.)
-        self.assertEqual(result["engines"]["balanced"]["full_MB_s"],.5)
+        self.assertEqual(result["engines"]["hayate"]["full_MB_s"],.5)
+        self.assertEqual(result["goals"],dict(minimum=True,stretch=True))
         cpu = dict(common,helper_sha256="h",commands=accuracy["outputs"],rounds=3,
                    bytes_per_trial=1000000,copies=1000,
                    seconds=[{k:dict(wall=x["seconds"][i]) for k,x in speed["results"].items()}
                             for i in range(3)])
-        self.assertEqual(compare(accuracy,cpu,"balanced"),result)
-        with self.assertRaises(ValueError):
-            compare(accuracy,dict(speed,files={"model":"changed"}),"balanced")
-        with self.assertRaises(ValueError):
-            compare(accuracy,dict(speed,sample_sha256="changed"),"balanced")
-        with self.assertRaises(ValueError):
-            compare(accuracy,speed,"refine")
-        for key,value in [("output_sha256","changed"),("argv",["hayate","-m","swift","-w"])]:
-            with patch.dict(speed["results"]["balanced/wakati"],{key:value}):
+        self.assertEqual(compare(accuracy,cpu),result)
+        for name,value in (("files",{"build/hayate":"changed"}),("files",{"model":"2"}),
+                           ("sample_sha256","changed"),("cpu",1),("dataset","gold"),("rounds",8)):
+            with self.assertRaises(ValueError):
+                compare(accuracy,dict(speed,**{name:value}))
+        for key,value in [("output_sha256","changed"),("argv",["build/hayate","-w"]),
+                          ("seconds",[1,0,2]), ("seconds",[1,float("nan"),2])]:
+            with patch.dict(speed["results"]["hayate/wakati"],{key:value}):
                 with self.assertRaises(ValueError):
-                    compare(accuracy,speed,"balanced")
+                    compare(accuracy,speed)
+        with patch.dict(speed["results"]["jagger/full"], seconds=[1,2,2]):
+            self.assertEqual(compare(accuracy,speed)["goals"],dict(minimum=True,stretch=False))
+        with patch.dict(speed["results"]["mecab/wakati"], seconds=[1,2,4]):
+            self.assertFalse(compare(accuracy,speed)["goals"]["minimum"])
+        with patch.dict(accuracy["all"]["mecab-juman"]["joint"],f1=.8):
+            self.assertEqual(compare(accuracy,speed)["goals"],dict(minimum=False,stretch=False))
+        partial = dict(engines=["mecab","hayate"])
+        self.assertIsNone(compare(dict(accuracy,**partial),dict(speed,**partial))["goals"]["stretch"])
+        alternate = ["taskset","-c","2","build/hayate","-u","other"]
+        with patch.dict(accuracy["outputs"]["hayate/full"],argv=alternate), \
+             patch.dict(speed["results"]["hayate/full"],argv=alternate):
+            with self.assertRaisesRegex(ValueError,"unmodified"):
+                compare(accuracy,speed)
 
 
 if __name__=="__main__":

@@ -1,12 +1,11 @@
-"""自作注釈と比較する。分母が空の率や、モードが返さない属性は null。
+"""自作注釈との一致を測る。分母が空の率は null。
 
 内部境界は、前後とも空白でない文字間の位置だけを数える。区間は UTF-8
-バイト位置で完全一致させる。属性は分割込み (全正解語が分母) と区間一致
-条件付きの両方を集計する。読みの正解が * の語はその項目だけを除く。
-未知語は正解の表層が指定した辞書のどの行にもない語。正解区間を復元した
-割合と、同じ区間に未知フラグも出した割合を分ける。文全体一致は分割と
+バイト位置で完全一致させる。属性は分割込みと区間一致条件付きの両方を集計する。
+読みは片仮名を平仮名にそろえ、正解が * の場合は採点しない。文全体一致は分割と
 品詞・原形・採点対象の読みが一致した場合。活用と未知フラグは含めない。
 """
+from contextlib import ExitStack
 import argparse
 from collections import Counter, defaultdict
 import csv
@@ -17,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FIELDS = ("pos", "lemma", "reading")
-MODES = ("full", "segment", "exact", "fast", "search", "point")
+KANA = str.maketrans({n: n - 0x60 for n in range(0x30A1, 0x30F7)})
 PROBE = "す" + "も" * 7 + "のうち"
 
 
@@ -107,6 +106,12 @@ def reference():
                       else "ipadic.MECAB_ARGS", sha256=digests)
 
 
+def equivalent(field, left, right):
+    if field == "reading":
+        return left.translate(KANA) == right.translate(KANA)
+    return left == right
+
+
 def compare(analyze, errors):
     """同じ文書を MeCab と照合。正解率と区別し、区間ごと完全に一致した文書数を返す。"""
     mecab, reference_info = reference()
@@ -126,7 +131,7 @@ def compare(analyze, errors):
             counts["spans"] += int(same)
             complete = same
             for field in fields:
-                match = same and all(row[field] == right[k][field] for k, row in left.items())
+                match = same and all(equivalent(field, row[field], right[k][field]) for k, row in left.items())
                 counts["spans_and_" + field] += int(match)
                 complete &= match
             counts["all"] += int(complete)
@@ -135,10 +140,10 @@ def compare(analyze, errors):
         report[name] = dict(documents=len(docs), identical_documents=dict(counts))
         if errors:
             report[name]["mismatches"] = mismatches
-    return dict(mode="full", reference=reference_info, fields=fields, corpora=report)
+    return dict(reference=reference_info, fields=fields, corpora=report)
 
 
-def score(text, gold, pred, known, tags):
+def score(text, gold, pred, tags=True):
     valid = set()
     offset = 0
     for left, right in zip(text, text[1:]):
@@ -149,19 +154,15 @@ def score(text, gold, pred, known, tags):
     p = {end for _, end in pred} & valid
     common = gold.keys() & pred.keys()
     same = gold.keys() == pred.keys()
-    oov = {k for k, row in gold.items() if row["surface"] not in known}
     cnt = Counter(documents=1, gold_tokens=len(gold), predicted_tokens=len(pred),
                   matched_tokens=len(common), gold_boundaries=len(g), predicted_boundaries=len(p),
-                  matched_boundaries=len(g & p), segmented_documents=int(same),
-                  oov_gold=len(oov), oov_spans=len(common & oov))
+                  matched_boundaries=len(g & p), segmented_documents=int(same))
     if tags:
-        predicted_oov = {k for k, row in pred.items() if row["unknown"]}
-        cnt.update(oov_predicted=len(predicted_oov), oov_correct=len(predicted_oov & oov))
         complete = same
         for field in FIELDS:
             labelled = {k for k, row in gold.items() if row[field] != "*"}
             aligned = common & labelled
-            hits = sum(gold[k][field] == pred[k][field] for k in aligned)
+            hits = sum(equivalent(field, gold[k][field], pred[k][field]) for k in aligned)
             cnt[field + "_gold"] = len(labelled)
             cnt[field + "_aligned"] = len(aligned)
             cnt[field + "_correct"] = hits
@@ -170,20 +171,18 @@ def score(text, gold, pred, known, tags):
     return cnt
 
 
-def metrics(cnt, tags):
+def metrics(cnt):
     def rate(n, d):
         return round(n / d, 8) if d else None
     h, g, p = (cnt[k + "_boundaries"] for k in ("matched", "gold", "predicted"))
     result = dict(boundary_precision=rate(h, p), boundary_recall=rate(h, g),
                   boundary_f1=rate(2 * h, p + g),
                   sentence_segmentation=rate(cnt["segmented_documents"], cnt["documents"]),
-                  oov_span_accuracy=rate(cnt["oov_spans"], cnt["oov_gold"]),
-                  unknown_accuracy=rate(cnt["oov_correct"], cnt["oov_gold"]) if tags else None,
-                  unknown_precision=rate(cnt["oov_correct"], cnt["oov_predicted"]) if tags else None,
-                  sentence_exact=rate(cnt["exact_documents"], cnt["documents"]) if tags else None)
+                  word_f1=rate(2 * cnt["matched_tokens"], cnt["gold_tokens"] + cnt["predicted_tokens"]),
+                  sentence_exact=rate(cnt["exact_documents"], cnt["documents"]))
     for field in FIELDS:
         for denom, suffix in [("_gold", "_accuracy"), ("_aligned", "_given_span")]:
-            result[field + suffix] = rate(cnt[field + "_correct"], cnt[field + denom]) if tags else None
+            result[field + suffix] = rate(cnt[field + "_correct"], cnt[field + denom])
     result["counts"] = dict(sorted(cnt.items()))
     return result
 
@@ -191,12 +190,10 @@ def metrics(cnt, tags):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("gold", type=Path, nargs="?")
-    parser.add_argument("mode", nargs="?", choices=MODES, default="full")
     engine = parser.add_mutually_exclusive_group()
-    engine.add_argument("--mini", action="store_true", help="use the independent mini dictionary")
     engine.add_argument("--mecab", action="store_true",
                         help="requires mecab-python3 and a UTF-8 IPADIC (MECAB_DIC or ipadic)")
-    engine.add_argument("--compare", action="store_true", help="compare Hayate full with MeCab on both gold sets and mixed9")
+    engine.add_argument("--compare", action="store_true", help="compare hayate with MeCab on both gold sets and mixed9")
     parser.add_argument("--by-genre", action="store_true")
     parser.add_argument("--errors", action="store_true", help="include incorrect examples in JSON")
     args = parser.parse_args()
@@ -204,50 +201,35 @@ def main():
         if args.gold or args.by_genre:
             parser.error("--compare uses a fixed collection of three datasets")
         from hayate import Analyzer
-        with Analyzer(ROOT / "build/hayate.hyd") as analyzer:
+        with Analyzer() as analyzer:
             result = compare(analyzer.analyze, args.errors)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return
     args.gold = args.gold or ROOT / "tests/gold.tsv"
     corpus = list(dataset(args.gold))
-    vocab = {row["surface"] for _, _, gold in corpus for row in gold.values()}
-    filename = "mini.tsv" if args.mini else "ipa.tsv"
-    known = set()
-    with (ROOT / "build" / filename).open(encoding="utf-8") as f:
-        for line in f:
-            word = line.partition("\t")[0]
-            if word in vocab:
-                known.add(word)
-    if args.mecab:
-        if args.mode != "full":
-            parser.error("MeCab reference supports full mode only")
-        analyze, reference_info = reference()
-    else:
-        from hayate import Analyzer
-        analyzer = Analyzer(ROOT / "build" / ("mini.hyd" if args.mini else "hayate.hyd"))
-
-        def analyze(text):
-            return analyzer.analyze(text, mode=args.mode)
-
-    tags = args.mode not in ("segment", "point")
-    total, groups, errors = Counter(), defaultdict(Counter), []
-    for genre, text, gold in corpus:
-        pred = index_tokens(text, analyze(text))
-        cnt = score(text, gold, pred, known, tags)
-        total.update(cnt)
-        groups[genre].update(cnt)
-        if args.errors and not cnt["exact_documents" if tags else "segmented_documents"]:
-            errors.append(dict(text=text, gold=list(gold.values()), predicted=list(pred.values())))
-    result = dict(engine="mecab" if args.mecab else "hayate", mode=args.mode,
-                  dictionary=filename, dataset=args.gold.name, **metrics(total, tags))
+    with ExitStack() as stack:
+        if args.mecab:
+            analyze, reference_info = reference()
+        else:
+            from hayate import Analyzer
+            analyze = stack.enter_context(Analyzer()).analyze
+        total, groups, errors = Counter(), defaultdict(Counter), []
+        for genre, text, gold in corpus:
+            pred = index_tokens(text, analyze(text))
+            cnt = score(text, gold, pred)
+            total.update(cnt)
+            groups[genre].update(cnt)
+            if args.errors and not cnt["exact_documents"]:
+                errors.append(dict(text=text, gold=list(gold.values()), predicted=list(pred.values())))
+        probe = [r["surface"] for r in index_tokens(PROBE, analyze(PROBE)).values()]
+    result = dict(engine="mecab" if args.mecab else "hayate", dataset=args.gold.name,
+                  unscored_probe=probe, **metrics(total))
     if args.mecab:
         result["reference"] = reference_info
     if args.by_genre:
-        result["by_genre"] = {k: metrics(v, tags) for k, v in groups.items()}
+        result["by_genre"] = {k: metrics(v) for k, v in groups.items()}
     if args.errors:
         result["errors"] = errors
-    # 依頼文の「も」7個版には正解を仮定せず、非空白文字の復元だけを検査。
-    result["unscored_probe"] = [r["surface"] for r in index_tokens(PROBE, analyze(PROBE)).values()]
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

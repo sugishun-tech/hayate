@@ -1,0 +1,968 @@
+{
+  "harness_sha256": "4a221ee75be7aeca447fdd4f0f8ceb905c1a10330bbadf0e142ec8e6527a83eb",
+  "task": "accuracy",
+  "dataset": "test",
+  "cpu": 2,
+  "engines": [
+    "mecab-juman",
+    "mecab",
+    "jagger",
+    "hayate"
+  ],
+  "input_files": [
+    "/tmp/research/jagger-2026-12-03/model/kwdlc/test"
+  ],
+  "sample_bytes": 197279,
+  "sample_sha256": "3cb38a4332546779b139e372ddd8cd61657a686539648206a652b88b1871a302",
+  "sentences": 2195,
+  "chars": 65028,
+  "files": {
+    "/tmp/research/jagger-2026-12-03/model/kwdlc/patterns.cp2i": {
+      "bytes": 2228226,
+      "sha256": "0dbc88537f55a3195f7d2403e3c66cea7f7bd6f56b348bb2515ac473221ab7e0"
+    },
+    "/tmp/research/jagger-2026-12-03/model/kwdlc/patterns.da": {
+      "bytes": 14942208,
+      "sha256": "fd71befa7dd56ceb87035c8a0eb329cabc96e66c21d4a20b830c55e316effed0"
+    },
+    "/tmp/research/jagger-2026-12-03/model/kwdlc/patterns.fs": {
+      "bytes": 91192154,
+      "sha256": "74bc68815d8ea573e9e27599a9b64eaa857edd8823e4e2dd69ab8446400eb575"
+    },
+    "/tmp/research/jagger-2026-12-03/src/jagger": {
+      "bytes": 26280,
+      "sha256": "230ebe99417cffecc8da498c94fb4aef7a0c876b968113e86c3b217571967c57"
+    },
+    "/tmp/research/mecab-bench/dic/char.bin": {
+      "bytes": 262496,
+      "sha256": "81bba502ae48fa005a374819f15e44452eb68086a8b323ec20a044d514400832"
+    },
+    "/tmp/research/mecab-bench/dic/dicrc": {
+      "bytes": 693,
+      "sha256": "add6bb131a75e69478961ea59712541ace3779f7c5daa4da80d281f097c9d4d1"
+    },
+    "/tmp/research/mecab-bench/dic/matrix.bin": {
+      "bytes": 3463716,
+      "sha256": "ee44d7350cdcb680ebd699f83e121be1dc63310f8832d55bcb537a068177611a"
+    },
+    "/tmp/research/mecab-bench/dic/sys.dic": {
+      "bytes": 49199027,
+      "sha256": "572a9345ab6b798d717ddfd02b36486c18e61e4186fc6fefba43364676ebd3a5"
+    },
+    "/tmp/research/mecab-bench/dic/unk.dic": {
+      "bytes": 5690,
+      "sha256": "a55cbb28acef6c8b51757e176b7c158540649b6b4d9e5849785b44596017f51f"
+    },
+    "/tmp/research/mecab-bench/jumandic/char.bin": {
+      "bytes": 262464,
+      "sha256": "16dbdf490a9833318d962fb6ce525507794dbc583a189a4dd6695704b3bee2df"
+    },
+    "/tmp/research/mecab-bench/jumandic/dicrc": {
+      "bytes": 240,
+      "sha256": "9ad16aff6800cc712c20089703003084171a586ada0b2421bac315754fcbc69e"
+    },
+    "/tmp/research/mecab-bench/jumandic/matrix.bin": {
+      "bytes": 7038756,
+      "sha256": "72c693a2d7727d5151d7e27e4e2dbc2a467d417f3d8955a7b1d18a36479b5432"
+    },
+    "/tmp/research/mecab-bench/jumandic/sys.dic": {
+      "bytes": 136308720,
+      "sha256": "2991ae967f8c2814a5899428403bb74dc2caf43847c446ccb1e442f810ec19ce"
+    },
+    "/tmp/research/mecab-bench/jumandic/unk.dic": {
+      "bytes": 4935,
+      "sha256": "722c52733a87c79e5093d4a77090a22a3bee3413e2c0f022c5adac0f2e76f1f1"
+    },
+    "/tmp/research/mecab-bench/mecab-0.996/src/mecab": {
+      "bytes": 594816,
+      "sha256": "355ae5483d43cf1bff83ab4c38fc075f8b49e2323777016c318e37044b55f8c6"
+    },
+    "build/hayate": {
+      "bytes": 258472,
+      "sha256": "c2a98f4d2f26dd21d658e4111f90ab96f27c646d3204fd01adadc4533c0d32a9"
+    },
+    "models/refine.bin": {
+      "bytes": 6244784,
+      "sha256": "aadd593e909f015a1e9eef72d02739c8bdb1fb40592cdf26bf5148e9abdefea8"
+    },
+    "models/tags.bin": {
+      "bytes": 45069546,
+      "sha256": "31c85cbc46aeb0a1b9bfe3135b47e3a02030cea157eb3ba59843ce47957db242"
+    }
+  },
+  "annotation_sha256": "d2003b07a351f96519e7a5a990be7537b51a34cb3d9be1b62e3de478447d6d29",
+  "outputs": {
+    "mecab-juman/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/research/mecab-bench/mecab-0.996/src/mecab",
+        "-r",
+        "/dev/null",
+        "-d",
+        "/tmp/research/mecab-bench/jumandic",
+        "-Owakati"
+      ],
+      "output_bytes": 233157,
+      "output_sha256": "5470d1a4d1c1950f339765c3ea695c1c51a46507f331b687970b33cf073a0dd7",
+      "sentences": 2195,
+      "tokens": 35878,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "mecab-juman/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/research/mecab-bench/mecab-0.996/src/mecab",
+        "-r",
+        "/dev/null",
+        "-d",
+        "/tmp/research/mecab-bench/jumandic"
+      ],
+      "output_bytes": 2995163,
+      "output_sha256": "f8d3c5fa960789dc0356734f18743917cf5aaf631b5186c23935f1d8bc872ac9",
+      "sentences": 2195,
+      "tokens": 35878,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "mecab/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/research/mecab-bench/mecab-0.996/src/mecab",
+        "-r",
+        "/dev/null",
+        "-d",
+        "/tmp/research/mecab-bench/dic",
+        "-Owakati"
+      ],
+      "output_bytes": 235339,
+      "output_sha256": "732e4fcdefeb45e3d6b26f528eab08d773256992b84aad92fe8806f2efbb1e61",
+      "sentences": 2195,
+      "tokens": 38060,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "mecab/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/research/mecab-bench/mecab-0.996/src/mecab",
+        "-r",
+        "/dev/null",
+        "-d",
+        "/tmp/research/mecab-bench/dic"
+      ],
+      "output_bytes": 2179368,
+      "output_sha256": "a62005a9c8d8f25c44c6f831c9f57c54789b83e7da887a4151a361c2d8d302eb",
+      "sentences": 2195,
+      "tokens": 38060,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "jagger/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/research/jagger-2026-12-03/src/jagger",
+        "-m",
+        "/tmp/research/jagger-2026-12-03/model/kwdlc",
+        "-w"
+      ],
+      "output_bytes": 231059,
+      "output_sha256": "bb5a3f233d0e83ea8931a0370c7b76139f7be0f691b7c922fe1697b1e22d4e69",
+      "sentences": 2195,
+      "tokens": 35975,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "jagger/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "/tmp/research/jagger-2026-12-03/src/jagger",
+        "-m",
+        "/tmp/research/jagger-2026-12-03/model/kwdlc"
+      ],
+      "output_bytes": 1970194,
+      "output_sha256": "6ee6df2e125cb6f31eaf7f078ad7ea4e342eea3bfcc6149752ba8c1e77bc5df0",
+      "sentences": 2195,
+      "tokens": 35975,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "hayate/wakati": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate",
+        "-w"
+      ],
+      "output_bytes": 230976,
+      "output_sha256": "0db55c0fc1acb026802c45dc249ad28459d397ec8a547b31094447ae77a10d26",
+      "sentences": 2195,
+      "tokens": 35892,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    },
+    "hayate/full": {
+      "argv": [
+        "taskset",
+        "-c",
+        "2",
+        "build/hayate"
+      ],
+      "output_bytes": 1472136,
+      "output_sha256": "0839867a95e26a2b1426283b98a98e59bd5fa4b15d2a3f4276842311caf5e858",
+      "sentences": 2195,
+      "tokens": 35892,
+      "whitespace_only_tokens": 0,
+      "lines_differing_only_in_whitespace": 0,
+      "nonspace_preserved": true
+    }
+  },
+  "by_train_surface": {
+    "mecab-juman": {
+      "present": {
+        "gold": 33849,
+        "word_tp": 33150,
+        "word_recall": 0.9793494637950899,
+        "pos_tp": 32511,
+        "reading_tp": 31845,
+        "joint_tp": 31214,
+        "joint_recall": 0.9221542733906467
+      },
+      "absent": {
+        "gold": 2020,
+        "word_tp": 1666,
+        "word_recall": 0.8247524752475247,
+        "pos_tp": 1609,
+        "reading_tp": 1311,
+        "joint_tp": 1272,
+        "joint_recall": 0.6297029702970297
+      }
+    },
+    "mecab": {
+      "present": {
+        "gold": 33849,
+        "word_tp": 29192,
+        "word_recall": 0.8624183875446837
+      },
+      "absent": {
+        "gold": 2020,
+        "word_tp": 1352,
+        "word_recall": 0.6693069306930693
+      }
+    },
+    "jagger": {
+      "present": {
+        "gold": 33849,
+        "word_tp": 33372,
+        "word_recall": 0.9859080031906408,
+        "pos_tp": 32943,
+        "reading_tp": 32975,
+        "joint_tp": 32574,
+        "joint_recall": 0.9623327129309581
+      },
+      "absent": {
+        "gold": 2020,
+        "word_tp": 1707,
+        "word_recall": 0.845049504950495,
+        "pos_tp": 1635,
+        "reading_tp": 1465,
+        "joint_tp": 1420,
+        "joint_recall": 0.7029702970297029
+      }
+    },
+    "hayate": {
+      "present": {
+        "gold": 33849,
+        "word_tp": 33503,
+        "word_recall": 0.9897781322934208,
+        "pos_tp": 33164,
+        "reading_tp": 33168,
+        "joint_tp": 32838,
+        "joint_recall": 0.9701320570770186
+      },
+      "absent": {
+        "gold": 2020,
+        "word_tp": 1748,
+        "word_recall": 0.8653465346534653,
+        "pos_tp": 1705,
+        "reading_tp": 1555,
+        "joint_tp": 1510,
+        "joint_recall": 0.7475247524752475
+      }
+    }
+  },
+  "all": {
+    "mecab-juman": {
+      "boundary": {
+        "tp": 33276,
+        "pred": 33683,
+        "gold": 33674,
+        "precision": 0.9879167532583202,
+        "recall": 0.9881807923026668,
+        "f1": 0.9880487551405199
+      },
+      "word": {
+        "tp": 34816,
+        "pred": 35878,
+        "gold": 35869,
+        "precision": 0.9703996878309827,
+        "recall": 0.9706431737712231,
+        "f1": 0.9705214155295692
+      },
+      "pos": {
+        "tp": 34120,
+        "pred": 35878,
+        "gold": 35869,
+        "precision": 0.951000613189141,
+        "recall": 0.9512392316484987,
+        "f1": 0.9511199074525765
+      },
+      "lemma": {
+        "tp": 34374,
+        "pred": 35878,
+        "gold": 35869,
+        "precision": 0.958080160544066,
+        "recall": 0.9583205553542056,
+        "f1": 0.9582003428714789
+      },
+      "reading": {
+        "tp": 33156,
+        "pred": 35878,
+        "gold": 35869,
+        "precision": 0.9241317799208428,
+        "recall": 0.924363656639438,
+        "f1": 0.9242477037367416
+      },
+      "inflection": {
+        "tp": 34345,
+        "pred": 35878,
+        "gold": 35869,
+        "precision": 0.9572718657673226,
+        "recall": 0.9575120577657588,
+        "f1": 0.9573919467016042
+      },
+      "joint": {
+        "tp": 32486,
+        "pred": 35878,
+        "gold": 35869,
+        "precision": 0.905457383354702,
+        "recall": 0.905684574423597,
+        "f1": 0.9055709646396365
+      },
+      "reading_raw": {
+        "tp": 33021,
+        "pred": 35878,
+        "gold": 35869,
+        "precision": 0.9203690283739339,
+        "recall": 0.9205999609690819,
+        "f1": 0.9204844801873249
+      },
+      "active_inflection": {
+        "tp": 7969,
+        "pred": 8497,
+        "gold": 8252,
+        "precision": 0.9378604213251736,
+        "recall": 0.96570528356762,
+        "f1": 0.9515791987581348
+      },
+      "word_sentence": {
+        "correct": 1668,
+        "total": 2195,
+        "accuracy": 0.7599088838268793
+      },
+      "joint_sentence": {
+        "correct": 667,
+        "total": 2195,
+        "accuracy": 0.303872437357631
+      }
+    },
+    "mecab": {
+      "boundary": {
+        "tp": 32448,
+        "pred": 35865,
+        "gold": 33674,
+        "precision": 0.9047260560434964,
+        "recall": 0.9635920888519333,
+        "f1": 0.9332317117013474
+      },
+      "word": {
+        "tp": 30544,
+        "pred": 38060,
+        "gold": 35869,
+        "precision": 0.8025223331581713,
+        "recall": 0.8515431152248459,
+        "f1": 0.8263063209295405
+      },
+      "word_sentence": {
+        "correct": 365,
+        "total": 2195,
+        "accuracy": 0.1662870159453303
+      }
+    },
+    "jagger": {
+      "boundary": {
+        "tp": 33379,
+        "pred": 33780,
+        "gold": 33674,
+        "precision": 0.988129070455891,
+        "recall": 0.9912395319831324,
+        "f1": 0.9896818572656921
+      },
+      "word": {
+        "tp": 35079,
+        "pred": 35975,
+        "gold": 35869,
+        "precision": 0.9750938151494093,
+        "recall": 0.9779754105216203,
+        "f1": 0.9765324870552865
+      },
+      "pos": {
+        "tp": 34578,
+        "pred": 35975,
+        "gold": 35869,
+        "precision": 0.9611674774148714,
+        "recall": 0.9640079177005213,
+        "f1": 0.9625856021379656
+      },
+      "lemma": {
+        "tp": 34804,
+        "pred": 35975,
+        "gold": 35869,
+        "precision": 0.967449617790132,
+        "recall": 0.9703086230449692,
+        "f1": 0.968877011302266
+      },
+      "reading": {
+        "tp": 34440,
+        "pred": 35975,
+        "gold": 35869,
+        "precision": 0.9573314801945796,
+        "recall": 0.9601605843486019,
+        "f1": 0.9587439452146317
+      },
+      "inflection": {
+        "tp": 34786,
+        "pred": 35975,
+        "gold": 35869,
+        "precision": 0.9669492703266157,
+        "recall": 0.9698067969555884,
+        "f1": 0.9683759256166138
+      },
+      "joint": {
+        "tp": 33994,
+        "pred": 35975,
+        "gold": 35869,
+        "precision": 0.9449339819318971,
+        "recall": 0.9477264490228331,
+        "f1": 0.9463281554479149
+      },
+      "reading_raw": {
+        "tp": 34212,
+        "pred": 35975,
+        "gold": 35869,
+        "precision": 0.950993745656706,
+        "recall": 0.9538041205497784,
+        "f1": 0.9523968598630366
+      },
+      "active_inflection": {
+        "tp": 7974,
+        "pred": 8373,
+        "gold": 8252,
+        "precision": 0.9523468290935149,
+        "recall": 0.9663111972855065,
+        "f1": 0.9592781954887218
+      },
+      "word_sentence": {
+        "correct": 1773,
+        "total": 2195,
+        "accuracy": 0.8077448747152619
+      },
+      "joint_sentence": {
+        "correct": 1163,
+        "total": 2195,
+        "accuracy": 0.5298405466970387
+      }
+    },
+    "hayate": {
+      "boundary": {
+        "tp": 33450,
+        "pred": 33697,
+        "gold": 33674,
+        "precision": 0.99266997062053,
+        "recall": 0.9933479836075311,
+        "f1": 0.9930088613795253
+      },
+      "word": {
+        "tp": 35251,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9821408670455812,
+        "recall": 0.9827706375979258,
+        "f1": 0.9824556513983919
+      },
+      "pos": {
+        "tp": 34869,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9714978268137746,
+        "recall": 0.9721207728121777,
+        "f1": 0.9718091999832779
+      },
+      "lemma": {
+        "tp": 35025,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9758441992644601,
+        "recall": 0.9764699322534779,
+        "f1": 0.9761569654826437
+      },
+      "reading": {
+        "tp": 34723,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9674300679817229,
+        "recall": 0.9680504056427556,
+        "f1": 0.9677401374005379
+      },
+      "inflection": {
+        "tp": 34988,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9748133288755154,
+        "recall": 0.9754384008475285,
+        "f1": 0.9751257646911274
+      },
+      "joint": {
+        "tp": 34348,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.95698205728296,
+        "recall": 0.9575956954473221,
+        "f1": 0.957288778027062
+      },
+      "reading_raw": {
+        "tp": 34720,
+        "pred": 35892,
+        "gold": 35869,
+        "precision": 0.9673464838961329,
+        "recall": 0.9679667679611921,
+        "f1": 0.9676565265255501
+      },
+      "active_inflection": {
+        "tp": 7997,
+        "pred": 8252,
+        "gold": 8252,
+        "precision": 0.9690984003877848,
+        "recall": 0.9690984003877848,
+        "f1": 0.9690984003877848
+      },
+      "word_sentence": {
+        "correct": 1847,
+        "total": 2195,
+        "accuracy": 0.8414578587699316
+      },
+      "joint_sentence": {
+        "correct": 1331,
+        "total": 2195,
+        "accuracy": 0.606378132118451
+      }
+    }
+  },
+  "overlap_train_sentences": 20,
+  "unseen_unique_sentences": 2168,
+  "unseen_unique": {
+    "mecab-juman": {
+      "boundary": {
+        "tp": 33136,
+        "pred": 33538,
+        "gold": 33530,
+        "precision": 0.9880135965173833,
+        "recall": 0.9882493289591411,
+        "f1": 0.9881314486789528
+      },
+      "word": {
+        "tp": 34655,
+        "pred": 35706,
+        "gold": 35698,
+        "precision": 0.9705651711196998,
+        "recall": 0.9707826769006667,
+        "f1": 0.970673911825668
+      },
+      "pos": {
+        "tp": 33964,
+        "pred": 35706,
+        "gold": 35698,
+        "precision": 0.9512126813420714,
+        "recall": 0.9514258501876856,
+        "f1": 0.9513192538233152
+      },
+      "lemma": {
+        "tp": 34216,
+        "pred": 35706,
+        "gold": 35698,
+        "precision": 0.9582703187139416,
+        "recall": 0.9584850691915513,
+        "f1": 0.9583776819225813
+      },
+      "reading": {
+        "tp": 33005,
+        "pred": 35706,
+        "gold": 35698,
+        "precision": 0.9243544502324539,
+        "recall": 0.9245616000896408,
+        "f1": 0.9244580135566635
+      },
+      "inflection": {
+        "tp": 34187,
+        "pred": 35706,
+        "gold": 35698,
+        "precision": 0.9574581302862264,
+        "recall": 0.9576726987506303,
+        "f1": 0.9575654024984595
+      },
+      "joint": {
+        "tp": 32340,
+        "pred": 35706,
+        "gold": 35698,
+        "precision": 0.9057301293900185,
+        "recall": 0.9059331054961062,
+        "f1": 0.9058316060724889
+      },
+      "reading_raw": {
+        "tp": 32872,
+        "pred": 35706,
+        "gold": 35698,
+        "precision": 0.9206295860639668,
+        "recall": 0.920835901170934,
+        "f1": 0.9207327320598285
+      },
+      "active_inflection": {
+        "tp": 7927,
+        "pred": 8449,
+        "gold": 8208,
+        "precision": 0.9382175405373417,
+        "recall": 0.9657651072124757,
+        "f1": 0.9517920393828421
+      },
+      "word_sentence": {
+        "correct": 1647,
+        "total": 2168,
+        "accuracy": 0.7596863468634686
+      },
+      "joint_sentence": {
+        "correct": 657,
+        "total": 2168,
+        "accuracy": 0.3030442804428044
+      }
+    },
+    "mecab": {
+      "boundary": {
+        "tp": 32312,
+        "pred": 35713,
+        "gold": 33530,
+        "precision": 0.90476857166858,
+        "recall": 0.9636743215031315,
+        "f1": 0.933292896032812
+      },
+      "word": {
+        "tp": 30400,
+        "pred": 37881,
+        "gold": 35698,
+        "precision": 0.8025131332330192,
+        "recall": 0.8515883242758698,
+        "f1": 0.826322727952269
+      },
+      "word_sentence": {
+        "correct": 350,
+        "total": 2168,
+        "accuracy": 0.16143911439114392
+      }
+    },
+    "jagger": {
+      "boundary": {
+        "tp": 33237,
+        "pred": 33636,
+        "gold": 33530,
+        "precision": 0.9881377095968605,
+        "recall": 0.9912615568147928,
+        "f1": 0.9896971682101063
+      },
+      "word": {
+        "tp": 34912,
+        "pred": 35804,
+        "gold": 35698,
+        "precision": 0.9750865825047481,
+        "recall": 0.9779819597736568,
+        "f1": 0.9765321249755251
+      },
+      "pos": {
+        "tp": 34413,
+        "pred": 35804,
+        "gold": 35698,
+        "precision": 0.9611495922243325,
+        "recall": 0.9640035856350496,
+        "f1": 0.9625744734413023
+      },
+      "lemma": {
+        "tp": 34638,
+        "pred": 35804,
+        "gold": 35698,
+        "precision": 0.9674338062786281,
+        "recall": 0.970306459745644,
+        "f1": 0.9688680036922044
+      },
+      "reading": {
+        "tp": 34278,
+        "pred": 35804,
+        "gold": 35698,
+        "precision": 0.9573790637917551,
+        "recall": 0.9602218611686929,
+        "f1": 0.9587983552907611
+      },
+      "inflection": {
+        "tp": 34621,
+        "pred": 35804,
+        "gold": 35698,
+        "precision": 0.9669589989945258,
+        "recall": 0.9698302425906213,
+        "f1": 0.9683924925176918
+      },
+      "joint": {
+        "tp": 33833,
+        "pred": 35804,
+        "gold": 35698,
+        "precision": 0.9449502848843705,
+        "recall": 0.9477561768166284,
+        "f1": 0.9463511510167548
+      },
+      "reading_raw": {
+        "tp": 34051,
+        "pred": 35804,
+        "gold": 35698,
+        "precision": 0.9510389900569769,
+        "recall": 0.9538629615104488,
+        "f1": 0.9524488825487399
+      },
+      "active_inflection": {
+        "tp": 7931,
+        "pred": 8327,
+        "gold": 8208,
+        "precision": 0.952443857331572,
+        "recall": 0.9662524366471735,
+        "f1": 0.9592984578167524
+      },
+      "word_sentence": {
+        "correct": 1748,
+        "total": 2168,
+        "accuracy": 0.8062730627306273
+      },
+      "joint_sentence": {
+        "correct": 1144,
+        "total": 2168,
+        "accuracy": 0.5276752767527675
+      }
+    },
+    "hayate": {
+      "boundary": {
+        "tp": 33308,
+        "pred": 33553,
+        "gold": 33530,
+        "precision": 0.9926981193931989,
+        "recall": 0.9933790635252013,
+        "f1": 0.9930384747253402
+      },
+      "word": {
+        "tp": 35084,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9821673525377229,
+        "recall": 0.9828001568715334,
+        "f1": 0.9824836528094765
+      },
+      "pos": {
+        "tp": 34704,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9715293524817334,
+        "recall": 0.972155302818085,
+        "f1": 0.971842226858399
+      },
+      "lemma": {
+        "tp": 34860,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.975896531452087,
+        "recall": 0.9765252955347639,
+        "f1": 0.9762108122488413
+      },
+      "reading": {
+        "tp": 34560,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9674981103552532,
+        "recall": 0.9681214633873046,
+        "f1": 0.9678096864979907
+      },
+      "inflection": {
+        "tp": 34822,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9748327314464881,
+        "recall": 0.975460810129419,
+        "f1": 0.9751466696537336
+      },
+      "joint": {
+        "tp": 34186,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9570280787212004,
+        "recall": 0.9576446859768054,
+        "f1": 0.9573362830619303
+      },
+      "reading_raw": {
+        "tp": 34557,
+        "pred": 35721,
+        "gold": 35698,
+        "precision": 0.9674141261442849,
+        "recall": 0.96803742506583,
+        "f1": 0.9677256752404823
+      },
+      "active_inflection": {
+        "tp": 7954,
+        "pred": 8207,
+        "gold": 8208,
+        "precision": 0.9691726574875107,
+        "recall": 0.9690545808966862,
+        "f1": 0.9691136155954919
+      },
+      "word_sentence": {
+        "correct": 1822,
+        "total": 2168,
+        "accuracy": 0.8404059040590406
+      },
+      "joint_sentence": {
+        "correct": 1310,
+        "total": 2168,
+        "accuracy": 0.6042435424354243
+      }
+    }
+  },
+  "paired": {
+    "reference": "mecab-juman",
+    "seed": 20261228,
+    "replicates": 2000,
+    "documents": 700,
+    "differences": {
+      "mecab": {
+        "boundary": {
+          "delta": -0.054817043439172486,
+          "percentile_95": [
+            -0.057205357667089674,
+            -0.0525120992335375
+          ]
+        },
+        "word": {
+          "delta": -0.14421509460002868,
+          "percentile_95": [
+            -0.1498166862815593,
+            -0.13857125039579954
+          ]
+        }
+      },
+      "jagger": {
+        "boundary": {
+          "delta": 0.0016331021251722033,
+          "percentile_95": [
+            0.0005349676406830595,
+            0.002705541738534656
+          ]
+        },
+        "word": {
+          "delta": 0.0060110715257173375,
+          "percentile_95": [
+            0.003710464919238654,
+            0.008298808298851545
+          ]
+        },
+        "pos": {
+          "delta": 0.01146569468538916,
+          "percentile_95": [
+            0.008509356646260069,
+            0.014500494556542232
+          ]
+        },
+        "joint": {
+          "delta": 0.04075719080827844,
+          "percentile_95": [
+            0.037321988804824624,
+            0.04452055071958416
+          ]
+        }
+      },
+      "hayate": {
+        "boundary": {
+          "delta": 0.004960106239005335,
+          "percentile_95": [
+            0.003871580812056963,
+            0.006083846412443639
+          ]
+        },
+        "word": {
+          "delta": 0.011934235868822696,
+          "percentile_95": [
+            0.009424751776903384,
+            0.014698972653727438
+          ]
+        },
+        "pos": {
+          "delta": 0.020689292530701398,
+          "percentile_95": [
+            0.017536514635219325,
+            0.023830392851090898
+          ]
+        },
+        "joint": {
+          "delta": 0.05171781338742554,
+          "percentile_95": [
+            0.04811032526556558,
+            0.05565976144087437
+          ]
+        }
+      }
+    }
+  },
+  "annotation_files": {
+    "/tmp/research/jagger-2026-12-03/model/kwdlc/test.JAG": {
+      "bytes": 1856200,
+      "sha256": "d2003b07a351f96519e7a5a990be7537b51a34cb3d9be1b62e3de478447d6d29"
+    },
+    "/tmp/research/jagger-2026-12-03/model/kwdlc/train": {
+      "bytes": 1072602,
+      "sha256": "8315f434645ba7d60a0130720f7b259a07bc9b7ce357b015e4bca90192f7158f"
+    },
+    "/tmp/research/jagger-2026-12-03/model/kwdlc/train.JAG": {
+      "bytes": 10052967,
+      "sha256": "98905dc44586ef8a8e1869c991be617efdeaa0bb236d4d3cc54a8c2ff498edc2"
+    }
+  }
+}

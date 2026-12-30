@@ -19,10 +19,10 @@ static uint32_t rnd(void) {
     seed=seed*1664525u+1013904223u;
     return seed;
 }
-static void exercise(hy_worker *w,const hy_model *m,const char *p,size_t len,hy_mode mode,int valid) {
+static void exercise(hy_worker *w,const hy_model *m,const char *p,size_t len,int valid) {
     const hy_token *tokens=NULL;
     size_t n=0;
-    int r=hy_analyze(w,p,len,mode,&tokens,&n);
+    int r=hy_analyze(w,p,len,&tokens,&n);
     if (r) { assert(!valid && r==HY_UTF8 && !tokens && !n); return; }
     uint32_t end=0;
     for (size_t i=0;i<n;i++) {
@@ -31,10 +31,8 @@ static void exercise(hy_worker *w,const hy_model *m,const char *p,size_t len,hy_
         assert(((unsigned char)p[t.start]&192)!=128);
         assert(t.end==len || ((unsigned char)p[t.end]&192)!=128);
         hy_features f;
-        if (mode!=HY_POINT) {
-            assert(!hy_get(m,t.id,&f));
-            assert(f.pos && f.reading && f.ctype && f.cform && f.lemma);
-        }
+        assert(!hy_get(m,t.id,&f));
+        assert(f.pos && f.reading && f.ctype && f.cform && f.lemma);
         end=t.end;
     }
 }
@@ -52,7 +50,7 @@ static void streams(hy_model *m) {
     size_t n=sizeof text-1;
     for (size_t split=0;split<=n;split++) {
         int line=0;
-        hy_stream *s=hy_stream_new(m,HY_FULL,sink,&line);
+        hy_stream *s=hy_stream_new(m,sink,&line);
         assert(s);
         assert(!hy_feed(s,text,split,0));
         assert(!hy_feed(s,text+split,n-split,1));
@@ -72,7 +70,7 @@ static void batch(hy_model *m) {
     }
     d[0]=(hy_text){"\xff",1};
     o[1].capacity=0;
-    assert(!hy_batch(m,d,o,N,HY_EXACT,4));
+    assert(!hy_batch(m,d,o,N,4));
     assert(o[0].status==HY_UTF8 && o[1].status==HY_SIZE);
     for (int i=2;i<N;i++) {
         assert(!o[i].status && o[i].count);
@@ -81,9 +79,9 @@ static void batch(hy_model *m) {
     }
 }
 int main(int argc,char **argv) {
-    assert(argc==3);
+    assert(argc==2);
     hy_model *m=NULL;
-    assert(!hy_open(argv[1],&m));
+    assert(!hy_open("models/refine.bin","models/tags.bin",NULL,&m));
     hy_worker *w=hy_new(m);
     assert(w);
     const hy_token *t;
@@ -94,29 +92,29 @@ int main(int argc,char **argv) {
     assert(hy_get_many(NULL,NULL,0,NULL)==HY_INVALID);
     assert(!hy_get_many(m,NULL,0,NULL));
     assert(!hy_get_range(m,UINT32_MAX,pair,2));
-    assert(hy_get_range(m,0,first,2)==2);
-    const hy_token ids[]={{0,1,0},{1,2,1}};
+    assert(hy_get_range(m,1,first,2)==2);
+    const hy_token ids[]={{0,1,1},{1,2,2}};
     assert(!hy_get_many(m,ids,2,pair) && pair[1].lemma==first[1].lemma);
     assert(hy_get_many(m,ids,SIZE_MAX,pair)==HY_INVALID);
     assert(hy_get_many(m,NULL,1,pair)==HY_INVALID);
 #ifdef COUNT_ALLOCATIONS
     size_t cold=allocations;
-    exercise(w,m,"東京都で働く",strlen("東京都で働く"),HY_FULL,1);
+    exercise(w,m,"東京都で働く",strlen("東京都で働く"),1);
     assert(cold==allocations);
 #endif
     const char *bad[]={"\xc0\xaf","\xc1\x81","\xf4\x90\x80\x80","\xf5\x80\x80\x80",
                        "\xed\xa0\x80","\xe0\x80\xbf","\xf0\x80\x80\xaf","\xe3\x81","\x80"};
     for (size_t i=0;i<sizeof bad/sizeof *bad;i++) {
-        assert(hy_analyze(w,bad[i],strlen(bad[i]),HY_FULL,&t,&n)==HY_UTF8);
+        assert(hy_analyze(w,bad[i],strlen(bad[i]),&t,&n)==HY_UTF8);
     }
-    assert(!hy_analyze(w,NULL,0,HY_EXACT,&t,&n) && !n);
-    assert(hy_analyze(w,"",SIZE_MAX,HY_EXACT,&t,&n)==HY_SIZE);
-    assert(hy_analyze(NULL,"",0,HY_EXACT,&t,&n)==HY_INVALID);
+    assert(!hy_analyze(w,NULL,0,&t,&n) && !n);
+    assert(hy_analyze(w,"",SIZE_MAX,&t,&n)==HY_SIZE);
+    assert(hy_analyze(NULL,"",0,&t,&n)==HY_INVALID);
     streams(m);
     batch(m);
     const char *units[]={"漢","ぁ","は","山","ｶ","カ","ヾ","な","９","十","生","🔥",
                          "𠮷","\n","\t","A","+","\xf4\x8f\xbf\xbf","。","、","i","１"};
-    unsigned rounds=(unsigned)strtoul(argv[2],NULL,10);
+    unsigned rounds=(unsigned)strtoul(argv[1],NULL,10);
     for (unsigned j=0;j<rounds;j++) {
         char bytes[256];
         size_t len=0,items=rnd()%64;
@@ -125,19 +123,19 @@ int main(int argc,char **argv) {
             size_t l=strlen(p);
             memcpy(bytes+len,p,l); len+=l;
         }
-        exercise(w,m,bytes,len,(hy_mode)(j%6),1);
+        exercise(w,m,bytes,len,1);
         if (j%2 && len) bytes[rnd()%len]=(char)(rnd()>>24);
         else {
             len=rnd()%256;
             for (size_t k=0;k<len;k++) bytes[k]=(char)(rnd()>>24);
         }
-        exercise(w,m,bytes,len,(hy_mode)(j%6),0);
+        exercise(w,m,bytes,len,0);
     }
 #ifdef COUNT_ALLOCATIONS
     const char *p="東京都で新しい仕事を探しています。12345 ABC すもももももももものうち";
-    for (int mode=0;mode<=HY_POINT;mode++) exercise(w,m,p,strlen(p),(hy_mode)mode,1);
+    exercise(w,m,p,strlen(p),1);
     size_t before=allocations;
-    for (int i=0;i<10000;i++) exercise(w,m,p,strlen(p),(hy_mode)(i%6),1);
+    for (int i=0;i<10000;i++) exercise(w,m,p,strlen(p),1);
     assert(before==allocations);
     printf("allocation calls after warmup = %zu (10000 analyses)\n",allocations-before);
 #endif

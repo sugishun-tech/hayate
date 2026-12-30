@@ -1,5 +1,7 @@
 # 実装前の見積もりと検証方法
 
+> 旧版の記録。以下のコマンドや設計は [0.4.0 以前](https://github.com/sugishun-tech/hayate/tree/0.4.0) のもの。現行版は[利用ガイド](../usage.md)と[ベンチマーク](../benchmark.md)を参照。
+
 測定機は Debian 13 x86-64 ゲスト、/proc/cpuinfo は Xeon Platinum 8573C, 2.30 GHz, 9 vCPU, cache size 266240 KiB と報告する。仮想化で物理コアの占有・周波数・最終キャッシュ共有状況は保証できない。以下は設計の仮定。実測は results と実験報告を参照。
 
 1 GB/s = 10⁹ byte/s。3 byte/字・2字/語なら 3.33億字/s, 1.67億語/s。1 byte に2.30 cycle、1字に6.9、1語に13.8。仮に IPC 4 なら9.2命令/byte、55.2命令/語。IPC 2なら半分。入力だけで1 GB/s、境界2個を各32 bitで返すだけで出力は1.33 GB/s。64 byte の情報を展開するなら出力だけで10.67 GB/s。可変長テキストの整形・再読・write allocateは別途加算。
@@ -16,11 +18,11 @@ IPADIC の接続表 1316²×2 = 3,463,712 byte、BMP入口 65536×4 = 256 KiB。
 
 単一スレッドで192 MiBずつの2領域に対する memcpy を1回予熱後、3回連続のコピーを7試行した。CPU 4 の初回は読み書き合算中央値6.22 GB/sで一部別計測と時間帯が重なった。CPU 5 で再測定した中央値は7.08 GB/s。これはメモリのハードウェア上限でも辞書アクセスの直接の測定でもない。後者を便宜的に B とすると D=16 の場合約443 MB/s。実装は入力1 byte ごとに平均5.65 byte の文字配列を作り、出力枠のほかに到達候補と前駆の書込み・読戻しも必要とする。短文なら多くがキャッシュ内で済むため、これら全量を DRAM の D に加算しない。
 
-[フラットプロファイル](../results/profile.txt) は関数の切り分けのためにインライン化と一部の手続き間最適化を抑えた GCC -pg ビルド。標準 exact の当該計測で費用更新 relax に約52%、辞書の子遷移 child に約17%、前駆の詰め替え prepare に約5%の自己時間が付いた。仮に費用更新だけを完全に消しても Amdahl 式で約2.08倍。単なる局所改善の積で100倍を説明する根拠はない。別系統の境界分類では速度を得られるが、品詞・読み・原形の生成と未確定候補の処理を含む条件に戻すと同じ上限は使えない。
+[フラットプロファイル](https://github.com/sugishun-tech/hayate/blob/0.4.0/results/profile.txt) は関数の切り分けのためにインライン化と一部の手続き間最適化を抑えた GCC -pg ビルド。標準 exact の当該計測で費用更新 relax に約52%、辞書の子遷移 child に約17%、前駆の詰め替え prepare に約5%の自己時間が付いた。仮に費用更新だけを完全に消しても Amdahl 式で約2.08倍。単なる局所改善の積で100倍を説明する根拠はない。別系統の境界分類では速度を得られるが、品詞・読み・原形の生成と未確定候補の処理を含む条件に戻すと同じ上限は使えない。
 
-perf 6.12.117 と直接の perf_event_open を試した。ゲストがハードウェア PMU を公開しておらず、cycles:u は ENOENT。従って cycles/byte、instructions/byte、IPC、分岐予測ミス、キャッシュ・L1D・LLC・dTLB ミスの**ハードウェア実測値は欠測**。[ログ](../results/perf.txt)には代わりに記録されたソフトウェアイベントもある。
+perf 6.12.117 と直接の perf_event_open を試した。ゲストがハードウェア PMU を公開しておらず、cycles:u は ENOENT。従って cycles/byte、instructions/byte、IPC、分岐予測ミス、キャッシュ・L1D・LLC・dTLB ミスの**ハードウェア実測値は欠測**。[ログ](https://github.com/sugishun-tech/hayate/blob/0.4.0/results/perf.txt)には代わりに記録されたソフトウェアイベントもある。
 
-[Cachegrind](../results/simulated-cache.txt) の別実験は L1I 32 KiB・8 way、L1D 48 KiB・12 way、LL 32 MiB・16 way、64 byte line のシミュレーション。混合9分野の初期化、予熱、計時、レイテンシ検査と終了を含むプロセス全体。実機の PMU 値の代用にしていない。
+[Cachegrind](https://github.com/sugishun-tech/hayate/blob/0.4.0/results/simulated-cache.txt) の別実験は L1I 32 KiB・8 way、L1D 48 KiB・12 way、LL 32 MiB・16 way、64 byte line のシミュレーション。混合9分野の初期化、予熱、計時、レイテンシ検査と終了を含むプロセス全体。実機の PMU 値の代用にしていない。
 
 | 条件 | 模擬命令参照 | 模擬 D1 miss | 模擬 LL data miss | 模擬 branch misprediction |
 |---|---:|---:|---:|---:|

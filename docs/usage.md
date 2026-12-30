@@ -1,149 +1,111 @@
-# hayate 利用ガイド
+# hayate 0.5.0 利用ガイド
 
-Linux 向けの日本語形態素解析器。辞書コンパイラは Python、解析エンジンは C17。辞書を含むソース一式からオフラインでビルドできる。既存エンジンの呼び出しは比較実験に限る。
+1行を1文として UTF-8 の日本語を解析する。分かち書きと通常出力は共通の境界判定を使う。分かち書きでは判定後のタグ推定と属性の整形を省く。
 
-[practical の使い方と評価](practical.md) ・ [0.3.0 の速度・精度と初期化コスト](benchmark.md) ・ [学習型の設計](learned.md) ・ [再計測の手順](../bench/race/README.md)
+[解析器の機能比較](comparison.md) ・ [精度と速度](benchmark.md) ・ [計測手順](../bench/race/README.md) ・ [外部データと配布条件](../NOTICE.md)
 
-## すぐに試す
+## 0.4.0 からの移行
 
-Debian 13 amd64 で検証。GCC または Clang、GNU make、Python 3.9 以降と標準ライブラリを使う。標準辞書をコンパイルする際は一時的に大きなメモリを使う。通常ビルドに pip、MeCab、ネット接続は不要。以下はすべて展開した hayate ディレクトリから実行する。
+旧 practical の仕様を標準とし、解析方式の選択を廃止した。従来の無指定時からは分割や品詞体系が変わる。例えば「働いた」は1語で、原形は「働く」。検索システムでは旧版で構築した索引を更新し、索引とクエリで解析器と追加辞書をそろえる。
+
+| 対象 | 移行方法 |
+|---|---|
+| CLI | `-m` とその引数を削除。分かち書きは `-w`。追加辞書は `-u` |
+| Python | `Analyzer()` を使い、各呼び出しからも `mode` を削除。追加辞書は `user_dictionary=`。スレッド数は `threads=` |
+| C | 新しいヘッダーで再ビルド。モデルを `hy_open` で開き、解析・分かち書き・バッチ・ストリームのモード引数を削除 |
+| 辞書 | 旧 `-d`、`HAYATE_DICT`、Python の `dictionary`、IPADIC のシステム辞書を使わない。従来の追加語だけの .hyd は再利用可能 |
+| 検索 | Python では各語の `key`、C では `hy_key_n`。最小経路コストの API は廃止 |
+
+## ビルドと CLI
+
+64 ビット・リトルエンディアンの Linux、C17 コンパイラ、GNU make を使う。Python バインディング・辞書コンパイラ・テストは Python 3.9 以降と標準ライブラリで動く。同梱の `models/refine.bin` と `models/tags.bin` が両出力に必要。通常のビルド、解析、テストはオフラインで完結する。
 
 ```sh
-# 学習済みモデルの CLI を先に試せる
-make build/hayate
-printf '%s\n' 'Ｃ＋＋の求人、時給1,500円。' | build/hayate -m practical -w
-printf '%s\n' '東京で働いた。' | build/hayate -m refine
-printf '%s\n' '東京で働いた。' | build/hayate -m balanced -w
-printf '%s\n' '東京で働いた。' | build/hayate -m swift -w
-
-# 標準辞書と Python 用の共有ライブラリもビルド
 make -j2
+printf '%s\n' '東京で働いた。' | build/hayate
+printf '%s\n' 'Ｃ＋＋の求人、時給1,500円。' | build/hayate -w
+# Ｃ＋＋ の 求人 、 時給 1,500 円 。
 printf '%s\n' 'すもももももももものうち' | build/hayate -w
-printf '%s\n' '猫が走った。' | build/hayate -m full
-printf '%s\n' 'Ｐｙｔｈｏｎ３ C++ 求人' | build/hayate -m search
-make test
+# すもも も もも も もも の うち
 ```
 
-```text
-すもも も もも も もも の うち
-```
+標準出力は表層・原形・品詞大分類・読み・活用型・活用形・未知語フラグの7列 TSV。未知語は1、既知語は0。文末に単独行で `EOS` を出す。`-w` は表層を半角空白で連結し、1文につき1行を出す。入力の空白は区切りとして読み飛ばす。空行にも対応する。不正な UTF-8 で停止すると、既に処理した行は出力に残る。
 
-「も」が7個の「すももももももものうち」も別の入力として検査する。定番の8個版、庭には二羽、貴社の記者、東京特許許可局、ここではきもの等は [定番40文](../tests/gold.tsv) に収録。別途 [追加80文](../tests/gold_holdout.tsv) を用意した。分かち方が一意に決まらない例もある。
-
-## モード
-
-| -m | 経路・用途 | CLI |
-|---|---|---|
-| [practical](practical.md) | 精度優先。refine の境界をタグ辞書で再判定し、英数字や日時、連絡先などを保護 | 全項目、-w で分かち書き。-u で追加語を指定 |
-| refine | 辞書の最長一致情報と前後の文字から境界を判定。精度優先 | 全項目、-w で分かち書き |
-| balanced | 1〜4文字の辞書情報と境界スコアを同じ表に圧縮 | 全項目、-w で分かち書き |
-| swift | 辞書照合なしの境界判定。分かち書き速度優先 | 全項目、-w で分かち書き |
-| segment | 厳密解。Python では UTF-8 の開始・終了位置だけ返す | 空白区切り |
-| exact | 同梱モデルでの最小費用経路。C は ID と区間を返し、必要な属性だけ参照できる | 全項目、-w で分かち書き |
-| full | exact と同一の経路を属性付きで使用 | 全項目。既定 |
-| fast | 最長一致と直前の接続コストによる近似 | 全項目、-w で分かち書き |
-| search | 近似分割後、英数字・記号を一部連結し、全角 ASCII と大文字を正規化 | 検索キー |
-| point | 実験用の手書き境界分類器。タグなし | 空白区切り |
-
-学習型の各モードは JUMAN 系の分割・活用を使用し、タグ付け器を共有する。`swift`、`balanced`、`refine` の CLI は `-w` でタグモデルを読み込まない。`practical` は分割にも辞書を使うので `-w` でも `refine.bin` と `tags.bin` の両方が必要。モデルの場所は `-M models` または環境変数 `HAYATE_MODELS`。従来の `-d` や IPADIC のユーザー辞書は学習型には効かない。学習型の未知語フラグは、辞書照合で見出しが見つからなかった語を表す。`practical` は表記を変えた再照合や追加語も含めて判定する。
-
-全項目は「表層、原形、品詞大分類、読み、活用型、活用形、未知語フラグ」の TSV。文末は EOS。欠落情報は *、原形欠落時には CLI と Python が表層を使う。入力は UTF-8 で1行1文書。空白は経路の区切りとなり出力に含まれない。不正な UTF-8 はエラー。標準入力がバイナリで NUL を含む場合も長さで処理する。入力途中の逐次確定は行わず、改行か EOF まで1行分を保留する。
-
-検索例では `python3 c++ 求人` を返す。正規化は全角 ASCII の半角化と英小文字化。カナ統一、Unicode 全体の NFKC、検索順位付け、複合語の全部分列展開は行わない。索引と検索クエリには同じ辞書・モードを使う。職種名や会社名の固定はユーザー辞書を推奨。
+モデルのディレクトリは `-M`、環境変数 `HAYATE_MODELS`、既定値の順に決める。ビルド直後の CLI は実行時のカレントディレクトリの `models`、Debian パッケージの CLI は `/usr/share/hayate/models` を使う。
 
 ## Python
-
-`Analyzer(mode="practical")` は `analyze`、`wakati`、`batch`、`stream` の共通設定になる。呼び出し時の `mode` が優先される。無指定の `Analyzer()` は従来どおり `full` の語列を返す。`practical` の辞書型の各行には検索用の `key` も入る。区間だけなら `mode="practical-segment"` を使う。
 
 ```sh
 PYTHONPATH=python python3 - <<'PY'
 from hayate import Analyzer
 
 with Analyzer() as a:
-    print(a.analyze("東京で働いた。", mode="balanced"))
-    print(a.wakati("週休二日制の求人", mode="balanced"))
-    print(a.batch(["新宿駅","在宅勤務"], mode="balanced", threads=2))
-    print(a.wakati("東京で働いた"))
-    print(a.analyze("猫が走った。")[2])
-    print([t["key"] for t in a.analyze("Ｐｙｔｈｏｎ３ C++ 求人", mode="search")])
-    print(a.batch(["新宿駅", "完全在宅勤務"], mode="segment", threads=2))
-    raw = "東京駅\n猫が走る".encode()
-    print(list(a.stream([raw[:2], raw[2:]])))
+    text = "Ｃ＋＋で時給1,500円のｱﾙﾊﾞｲﾄを探す。"
+    rows = a.analyze(text)
+    for t in rows:
+        raw = text.encode()[t["start"]:t["end"]]
+        assert raw.decode() == t["surface"]
+        print(t["surface"], t["key"], t["lemma"], t["pos"], t["reading"])
+    assert a.wakati(text) == [t["surface"] for t in rows]
+    print(a.batch(["東京で働いた。", "9:00〜18:00"], threads=2))
+    print(list(a.stream([b"C+", b"+\n"])))
 PY
 ```
 
-`start` と `end` は原文 UTF-8 のバイト区間 [start, end)。Python の文字添字とは異なる。str または UTF-8 の bytes を受け付ける。解析器は再利用できる。同一インスタンスの呼び出しはロックで直列化する。batch の経路計算は C 側で並列化し、結果は入力順に返す。大量の文書は一定件数に分けるとピークメモリを抑えられる。
+- `Analyzer(*, models=None, user_dictionary=None)` は辞書をメモリマップし、全ページを先読みする。境界得点表、頻出語の照合表、決定木の判定表、Python 側の頻出属性、再利用バッファを初期化する。文ごとに作り直さずインスタンスを使い回せる。環境変数 `HAYATE_LIB` で共有ライブラリを指定できる。
+- `analyze(text)` は `str` または UTF-8 の `bytes` を受け取る。返り値は辞書のリスト。各語には `start`、`end`、`surface`、`lemma`、`pos`、`reading`、`ctype`、`cform`、`unknown`、`key` がある。位置は原文の UTF-8 バイト単位で、終端は含まない。`wakati(text)` は表層のリストを返す。
+- `batch(texts, threads=1)` は C のワーカーで並列解析し、入力順に返す。スレッド数は1〜256。同じインスタンスに対する個別の呼び出しはロックで直列化する。`stream(chunks)` は LF 単位で通常解析の結果を返し、最後に改行がない文も処理する。UTF-8 の途中でチャンクを分割できる。
+- `key` は表層の全角 ASCII を半角にし、英字を小文字化し、半角カナと結合濁点・半濁点をまとめる。`Ｃ＋＋` は `c++`、`ｱﾙﾊﾞｲﾄ` は `アルバイト` になる。URL のパスなど大文字小文字を区別する用途では `surface` を使う。
 
-`Analyzer(models="models")` で学習済みファイルの場所を指定できる。通常の構成では生成時に IPADIC と学習型3方式、共通のタグモデルを読み込む。解析器はループの外で1回作り、複数回使い回す。タグ付きと分割専用の両方で同じ学習モデルを使う。初期化の詳細は[事前処理](#事前処理)を参照。
+## ユーザー辞書
 
-区間だけ必要なら `analyze(s, mode="refine-segment")` のように指定する。`wakati` は自動的に対応する分割専用モードを選ぶ。学習型に最小経路コストの概念はなく `cost` は 0。
+[例](../examples/user.tsv)のように、表層・原形・品詞・読み・活用型・活用形・コストの7列を UTF-8 のタブ区切りで指定する。分割したくない専門語だけを登録する。表層は空白を含めず128文字まで。カナは全角で濁点を合成済みにする。英数字は文字幅と大小を区別する。コストは絶対値100万以下の整数。
 
-## 事前処理
+```sh
+tools/hayate-dict -o build/user.hyd examples/user.tsv
+printf '%s\n' '求人検索エンジンを作った。' | build/hayate -u build/user.hyd -w
+# 求人検索エンジン を 作った 。
+PYTHONPATH=python python3 - <<'PY'
+from hayate import Analyzer
+with Analyzer(user_dictionary="build/user.hyd") as a:
+    print(a.analyze("求人検索エンジンを作った。")[0])
+PY
+```
 
-`Analyzer()` では辞書と各モデルの検証を行い、読み取り専用の mmap 領域をページごとに一度読む。OS が後でページを回収する可能性はある。CPU に合う UTF-8 処理と境界分類の関数を選び、字種・辞書照合・文脈判定用の表を準備する。学習型では三つの分割器を1個のハンドルにまとめ、タグ辞書の検証や表の構築を1回で済ませる。辞書用と学習型用にそれぞれ1個のワーカーを確保する。
-
-- C 側は短文用に512バイト分の作業領域を先に確保する。長文や候補数の多い格子は必要な分だけ拡張する。Python 側の分かち書きには初期サイズ4 KiBの再利用バッファを使う。
-- モデルごとに8,192枠を確保し、辞書の先頭256件と学習型の ID 1〜1,023 の属性を上限に先に文字列化する。未登録の属性は一度に最大256語分を C から取得し、ID を照合して再利用する。文全体の入力や解析結果はキャッシュしない。
-- 設置済みのモデルに形式エラーがあれば生成時に例外を返す。学習モデルを置かない辞書専用の構成も使える。初期化時にファイルがなかった方式だけは、利用要求時に読み込みを試みる。更新後のモデルに切り替える場合はファイルを別名で作って置換し、解析器を作り直す。利用中のファイルを直接切り詰めない。
-- UTF-8 の検証、辞書の候補探索、境界と文脈の推定、返却する Python オブジェクトの生成は入力ごとに行う。並列バッチのスレッドと専用作業領域はバッチ単位で確保する。メモリ量と起動時間は[実測値](benchmark.md)を参照。
+左から最長一致で適用し、同じ表層では最小コスト、同額なら最初の行を優先する。URL や識別子などの保護区間の内部を切る登録は適用しない。通常出力では周辺のタグを推定した後に登録語の属性を反映する。
 
 ## C
+
+[公開ヘッダー](../include/hayate.h) ・ [通常解析](../examples/cli.c) ・ [分かち書き](../examples/learned.c)
 
 ```sh
 cc -std=c17 -Iinclude examples/cli.c -Lbuild -lhayate -o build/example
 LD_LIBRARY_PATH=build build/example
 ```
 
-[公開ヘッダー](../include/hayate.h) と [サンプル](../examples/cli.c) を参照。モデルはスレッド間で共有できる。ワーカーは各スレッドに1個用意し、再利用する。hy_analyze の結果は次の呼び出しまで有効。表層は呼び出し側の入力を参照し、属性文字列はモデルを閉じるまで有効。hy_batch は呼び出し側の配列へ結果をコピーし、各文書の status にも成否を返す。hy_feed は任意のバイトで分割した入力を受け、改行でコールバックを呼ぶ。最後は last=1。エラー後はストリームを作り直す。
+`hy_open("models/refine.bin","models/tags.bin",NULL,&m)` でモデルを作る。第3引数には追加辞書のパスも指定できる。`hy_prefault(m)` でマップ全体を先読みできる。複数のスレッドでモデルを共有する場合はワーカーを `hy_new(m)` で個別に作る。
 
-学習型の C API は `hy_open_learned` へ swift・refine・balanced・tags の順でモデルファイル名を渡す。使わないファイルには NULL を渡せる。分割専用の `hy_wakati` もある。[プログラム例](../examples/learned.c) は `cc -std=c17 -Iinclude examples/learned.c -Lbuild -lhayate -o build/example-learned && LD_LIBRARY_PATH=build build/example-learned` で実行できる。
+`hy_analyze` が返す語列は同じワーカーの次の解析・分かち書き・解放まで有効。`hy_get` が返す属性の文字列はモデルを閉じるまで有効。未知語の原形は呼び出し側で表層に置き換え、カナの読みが必要なら `hy_key_n` の結果に `hy_kana_reading` を使う。`hy_wakati` の出力は改行・終端 NUL を含まない。入力バイト数の2倍＋1バイトを用意し、返された長さだけ読む。最後に全ワーカーを `hy_free` で解放してから `hy_close(m)` を呼ぶ。使用中のモデルファイルを直接上書きしない。
 
-C から常駐プロセスで使う場合は、開いたモデルに `hy_prefault(m)` を1回呼ぶと全マッピングのページを先読みできる。`hy_new(m)` がワーカー用の初期領域を確保する。`hy_get_many` は区間列に対応する属性を一括取得し、`hy_get_range` は連続した ID について取得できた件数を返す。文字列はモデルが所有する。
+ABI は5。呼び出し規約が変わった5関数はヘッダーで `_v5` 付きのシンボルへ対応付ける。Python も `hy_abi_version()` を照合して旧版の混在を検出する。
 
-## 辞書とユーザー語
+## 解析の流れと限界
 
-学習型の `practical` に語を追加する手順は[専用の追加辞書](practical.md#専門用語を追加する)を参照。以下は `full`、`search` などの辞書型モード向け。
+1. 空白で区切った各部分ごとにカナの表記をそろえ、元のバイト位置を保持する。[境界分類器](../precision/README.md)が文字・字種・辞書素性を使って各境界を採点する。
+2. 得点の絶対値が80以下で周辺候補が合わせて16文字以内なら、[タグ辞書](../tags/README.md)の収録状況から分割を再検討する。同じ仮名が4文字以上続き、1文字が助詞で2文字が名詞なら、最初の名詞を保ち、後続の助詞と名詞が交互に並ぶ分割を試す。反復表現には複数の読み方があり、強調や言いよどみを誤って区切る場合がある。
+3. [書式の規則](../src/spans.c)で技術用語、数値、日時、URL、メール、絵文字などを保護し、追加辞書を適用する。`20kg` は「20 kg」、`350万円` は「350万 円」。日本語入りの URL、ひらがな入りのハッシュタグ、Unicode の全書記素には対応しきれない。
+4. 通常出力は確定した語列の前後の文脈からタグを推定する。原文の見出しが見つからないときは、カナ合成や ASCII 全角化をした別表記も照合する。別表記は変換前後とも192バイト以内。未知のカナにはひらがなの読みを補い、読みを推定できない語には `*` を返す。
 
-標準辞書は IPADIC 2.7.0-20070801。古い固有名詞や表記の偏りがあり、新しい語を十分に含まない。`-d` または環境変数 HAYATE_DICT で切り替える。標準モデルへ語を追加する場合はコンパイル時に結合する。
-
-```sh
-tools/hayate-dict --ipa vendor/ipadic -o build/custom.hyd build/ipa.tsv examples/user.tsv
-echo '求人検索エンジンを作る' | build/hayate -d build/custom.hyd -w
-```
-
-TSV はヘッダーなしで表層形、原形、品詞、読み、活用型、活用形、整数コストの7列。必要に応じて左 ID、右 ID を加えた9列。標準辞書で ID 省略時は名詞一般の 1285 を両側に使う。コストは ±1,000,000 以内で小さい値を優先。同じ表層の別候補も追加できる。空白を含む表層や空欄は不可。例の負コストは分割を強く誘導するので実データで調整する。元の辞書を利用中に上書き・切り詰めしないこと。コンパイラは一時ファイルから置換する。
+## 検証と配布
 
 ```sh
-make mini
-echo '東京都で働く' | build/hayate -d build/mini.hyd -w
-```
-
-[独自 mini 辞書](../dict/README.md) は外部データ不要。低メモリのビルドや独自の品詞コスト設計に使える。巨大な数の同一接頭辞を含む辞書では `make build/hayate-compact` も試せる。
-
-## Debian
-
-```sh
+make -j2 test
+make models-check
+make fuzz
+make sanitize
 make deb
-sudo apt install ./build/hayate_0.4.0_amd64.deb
-echo '求人を探す' | hayate -m refine -w
-/usr/bin/python3 -c 'import hayate; print(hayate.Analyzer().wakati("求人を探す"))'
 ```
 
-dpkg-dev、gzip、xz-utils を使う。パッケージの既定辞書は /usr/share/hayate/hayate.hyd。Debian のシステム Python にモジュールを配置する。インストール後は `gzip -dc /usr/share/hayate/ipa.tsv.gz > ipa.tsv` として、`hayate-dict --ipa /usr/share/hayate/ipadic -o custom.hyd ipa.tsv user.tsv` で追加辞書を作れる。
+LeakSanitizer が ptrace の制約で起動できない場合は `make sanitize ASAN_OPTIONS=detect_leaks=0:halt_on_error=1` で AddressSanitizer と UndefinedBehaviorSanitizer を実行し、別途 Valgrind を導入して `make memcheck` でリークを調べる。
 
-## 検証と資料
-
-- [0.4.0 の practical と refine の比較](practical.md#評価)
-- [0.3.0 の同一モード比較](benchmark.md) ・ [測定と照合](../bench/race/README.md)
-- [0.2.0 対 Jagger の測定](race.md) ・ [設計と学習](learned.md) ・ [再現・回帰テスト](validation.md)
-- [比較スクリプト](../bench/race/README.md) ・ [学習済みモデルのハッシュ](../models/SHA256SUMS)
-- [辞書つき境界分類](../precision/README.md) ・ [タグ推定と未知語処理](../tags/README.md)
-
-### 初版の設計・比較資料と共通の配布条件
-
-- [設計と厳密性](design.md) ・ [競合と研究](competition.md) ・ [性能上限](limits.md)
-- [ベンチマークと再現手順](results.md) ・ [CLI 比較](jagger.md) ・ [コンパイラ比較](compiler.md)
-- [文字境界分類の独立実験](../bench/pointwise/README.md) ・ [精度データの由来](../bench/data/README.md)
-- [ライセンス](../LICENSE) ・ [辞書の配布条件](../NOTICE.md) ・ [変更履歴](../CHANGELOG.md)
-
-このリリースで確認した環境は Linux x86-64。64 bit リトルエンディアンの AArch64 を想定して本体は x86 専用命令に依存しないが、ARM 実機は未検証。
+`make deb` には Debian のパッケージ作成ツールが必要。成果物は `build/hayate_0.5.0_*.deb`。再学習には[外部資料の準備](jagger.md)を済ませ、`make fit KWDLC=/path/to/jagger-2026-12-03/model/kwdlc` を実行する。出力先は `build/retrained/`。

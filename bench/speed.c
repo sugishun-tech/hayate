@@ -1,18 +1,11 @@
 #define _POSIX_C_SOURCE 200809L
 #include "hayate.h"
-#include "../src/modes.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/resource.h>
-#include <sys/stat.h>
 #include <time.h>
-#ifdef WITH_MECAB
-#include <mecab.h>
-static mecab_t *tagger;
-#endif
-
 static double now(void) {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC,&t);
@@ -26,55 +19,40 @@ static int cmp(const void *a,const void *b) {
 }
 static hy_model *m;
 static hy_worker *w;
-static hy_mode mode;
 static unsigned long long checksum;
 static char *buf;
 static size_t cap;
 static size_t one(hy_text d) {
-#ifdef WITH_MECAB
-    if (tagger) {
-        const mecab_node_t *node=mecab_sparse_tonode2(tagger,d.data,d.size);
-        if (!node) die("MeCab failure");
-        size_t n=0;
-        for (node=node->next;node && node->next;node=node->next) {
-            checksum+=node->length;
-            ++n;
-        }
-        return n;
-    }
-#endif
     const hy_token *t;
     size_t n;
-    check(hy_analyze(w,d.data,d.size,mode,&t,&n));
+    check(hy_analyze(w,d.data,d.size,&t,&n));
     for (size_t i=0;i<n;i++) {
         size_t z=t[i].end-t[i].start;
-        checksum+=z;
-        if (mode==HY_FULL || mode==HY_FAST || want_tags(mode)) {
-            hy_features f;
-            check(hy_get(m,t[i].id,&f));
-            if (mode>=HY_SWIFT && f.unknown) {
-                const char *s=d.data+t[i].start;
-                if (mode==HY_PRACTICAL) {
-                    check(hy_practical_key_n(s,z,buf,cap,&z));
-                    s=buf;
-                }
-                if (!hy_kana_reading(s,z,buf,cap)) f.reading=buf;
-            }
-            checksum+=strlen(f.lemma)+strlen(f.pos)+strlen(f.reading)+
-                strlen(f.ctype)+strlen(f.cform)+f.unknown;
-        } else if (mode==HY_SEARCH) {
-            check(hy_key(d.data+t[i].start,z,buf,cap));
-            checksum+=strlen(buf);
+        hy_features f;
+        check(hy_get(m,t[i].id,&f));
+        if (f.unknown) {
+            size_t len;
+            check(hy_key_n(d.data+t[i].start,z,buf,cap,&len));
+            if (!hy_kana_reading(buf,len,buf,cap)) f.reading=buf;
         }
+        checksum+=z+(f.unknown ? z : strlen(f.lemma))+strlen(f.pos)+strlen(f.reading)+
+                  strlen(f.ctype)+strlen(f.cform)+f.unknown;
     }
     return n;
 }
+
+static unsigned long number(const char *s,unsigned long limit) {
+    char *end;
+    unsigned long value=strtoul(s,&end,10);
+    if (!value || value>limit || *end || *s<'0' || *s>'9') die("invalid arguments");
+    return value;
+}
+
 int main(int argc,char **argv) {
-    if (argc!=6) die("speed MODEL MODE FILE TARGET_BYTES ROUNDS");
-    unsigned long target=strtoul(argv[4],NULL,10);
-    int rounds=atoi(argv[5]);
-    if (!target || target>1000000000 || rounds<1 || rounds>101) die("invalid arguments");
-    FILE *file=fopen(argv[3],"rb");
+    if (argc!=5) die("speed MODEL_DIR FILE TARGET_BYTES ROUNDS");
+    unsigned long target=number(argv[3],1000000000);
+    int rounds=(int)number(argv[4],101);
+    FILE *file=fopen(argv[2],"rb");
     if (!file) die("cannot read input");
     size_t nd=0,nc=0,bytes=0,n=0;
     char *line=NULL;
@@ -100,43 +78,28 @@ int main(int argc,char **argv) {
     buf=malloc(cap);
     if (!buf) die("oom");
     double t0=now();
-    struct stat st;
-    if (stat(argv[1],&st)) die("model not found");
-#ifdef WITH_MECAB
-    if (!strcmp(argv[2],"mecab")) {
-        char *opts[]={"speed","-r","/dev/null","-d",argv[1]};
-        tagger=mecab_new(5,opts);
-        if (!tagger) die("MeCab init failed");
-    } else
-#endif
-    {
-        check(hy_parse_mode(argv[2],&mode));
-        if (mode>=HY_SWIFT) {
-            if (strlen(argv[1])>4070) die("path too long");
-            char sw[4096],ref[4096],bal[4096],tag[4096];
-            snprintf(sw,sizeof sw,"%s/swift.bin",argv[1]);
-            snprintf(ref,sizeof ref,"%s/refine.bin",argv[1]);
-            snprintf(bal,sizeof bal,"%s/balanced.bin",argv[1]);
-            snprintf(tag,sizeof tag,"%s/tags.bin",argv[1]);
-            int middle=mode==HY_BALANCED || mode==HY_BALANCED_SEG;
-            int fast=mode==HY_SWIFT || mode==HY_SWIFT_SEG;
-            check(hy_open_learned(fast?sw:NULL,fast||middle?NULL:ref,middle?bal:NULL,need_lexicon(mode)?tag:NULL,&m));
-        } else check(hy_open(argv[1],&m));
-        if (!(w=hy_new(m))) die("oom");
-    }
+    if (strlen(argv[1])>4070) die("path too long");
+    char ref[4096],tag[4096];
+    snprintf(ref,sizeof ref,"%s/refine.bin",argv[1]);
+    snprintf(tag,sizeof tag,"%s/tags.bin",argv[1]);
+    check(hy_open(ref,tag,NULL,&m));
+    hy_prefault(m);
+    if (!(w=hy_new(m))) die("oom");
     double open_ms=(now()-t0)*1000;
     t0=now();
     size_t nt=0;
     for (size_t i=0;i<nd;i++) nt+=one(docs[i]);
     double first=(now()-t0)*1e3;
+    unsigned long long first_sum=checksum;
     size_t loops=(target+bytes-1)/bytes;
     double samples[101];
     for (int r=0;r<rounds;r++) {
+        checksum=0;
         double start=now();
         size_t total=0;
         for (size_t j=0;j<loops;j++) for (size_t i=0;i<nd;i++) total+=one(docs[i]);
         double elapsed=now()-start;
-        if (total!=nt*loops) die("nondeterministic token count");
+        if (total!=nt*loops || checksum!=first_sum*loops) die("inconsistent output");
         samples[r]=bytes*loops/(elapsed*1e6);
     }
     size_t nl=nd>=1000 ? nd : (bytes>20000 ? nd*9 : nd*((1000+nd-1)/nd));
@@ -161,13 +124,10 @@ int main(int argc,char **argv) {
            "\"open_ms\":%.4f,\"first_pass_ms\":%.4f,\"rss_KiB\":%ld,\"bytes\":%zu,"
            "\"docs\":%zu,\"chars\":%zu,\"tokens\":%zu,\"loops\":%zu,\"checksum\":%llu}\n",
            med,med/1000,rate*nc,rate*nt,rate*nd,lat[nl/2],lat[nl*95/100],lat[nl*99/100],
-           nl,open_ms,first,usage.ru_maxrss,bytes,nd,nc,nt,loops,checksum);
+           nl,open_ms,first,usage.ru_maxrss,bytes,nd,nc,nt,loops,first_sum);
     free(lat); free(buf);
     for (size_t i=0;i<nd;i++) free((void *)docs[i].data);
     free(docs);
     hy_free(w); hy_close(m);
-#ifdef WITH_MECAB
-    if (tagger) mecab_destroy(tagger);
-#endif
     return 0;
 }

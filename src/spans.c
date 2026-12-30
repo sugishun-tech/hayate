@@ -203,6 +203,10 @@ static size_t span(Text s,size_t i) {
 void hy_protect_spans(const uint32_t *cp,size_t n,uint8_t *cut) {
     Text s={cp,n};
     for (size_t i=0;i<n;) {
+        /* Han, kana and Japanese punctuation cannot start a protected
+           span. Earlier matches may still consume them (e.g. a hashtag). */
+        uint32_t x=cp[i];
+        if (x>=0x2800 && x<0xfe00 && x-0x3099u>=2) { i++; continue; }
         size_t end=span(s,i);
         if (end==i) {
             if (i && mark(cp[i])) cut[i-1]=HY_LOCKED;

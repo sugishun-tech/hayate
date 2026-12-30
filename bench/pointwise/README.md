@@ -1,10 +1,10 @@
 # 文字境界を直接分類する独立実験
 
-文の各文字の後に単語境界があるかを C17 の線形分類器で推定する。出力は Unicode 符号位置ごとの 1 バイトのフラグ。品詞、原形、読み、オフセット列は生成しない。Hayate 本体の手書きの `point` モードとは別の実験であり、この速度を形態素解析器の速度と比較するには出力条件をそろえる必要がある。
+文の各文字の後に単語境界があるかを C17 の線形分類器で推定する。出力は Unicode 符号位置ごとの 1 バイトのフラグ。品詞、原形、読み、オフセット列は生成しない。hayate 本体には組み込まれていない。形態素解析器との速度比較には使わない。
 
 ## 再現
 
-Jagger 2026-12-03 の KWDLC 用に用意された `model/kwdlc/train.JAG` と `test.JAG` をローカルに置く。[データ準備手順](../../docs/jagger.md) に従い、リポジトリのルートから実行する。CPU 番号を実行環境に合わせる。省略時は許可された最小の論理 CPU 番号を選ぶ。
+Jagger 2026-12-03 の KWDLC 用に用意された `model/kwdlc/train.JAG` と `test.JAG` をローカルに置く。[データ準備手順](../race/README.md) に従い、リポジトリのルートから実行する。CPU 番号を実行環境に合わせる。省略時は許可された最小の論理 CPU 番号を選ぶ。
 
 ```sh
 python3 bench/pointwise/run.py /path/to/jagger/model/kwdlc --cpu 7 --rounds 9 --loops 16 > pointwise-local.json

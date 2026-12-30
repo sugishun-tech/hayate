@@ -32,7 +32,8 @@ static inline uint32_t compose(uint32_t base,uint32_t mark) {
 
 size_t hy_fold_run(uint32_t *cp,uint32_t *offset,size_t n) {
     size_t j=0;
-    for (size_t i=0;i<n;i++) {
+    while (j<n && cp[j]-0xff61u>0x3e && cp[j]-0x3099u>1) j++;
+    for (size_t i=j;i<n;i++) {
         uint32_t c=kana(cp[i]);
         if (j && (c==0x3099 || c==0x309a)) {
             uint32_t x=compose(cp[j-1],c);
@@ -86,7 +87,7 @@ static int normalize(const char *s,size_t n,char *out,size_t cap,size_t *written
     *written=j;
     return HY_OK;
 }
-int hy_practical_key_n(const char *s,size_t n,char *out,size_t cap,size_t *written) {
+int hy_key_n(const char *s,size_t n,char *out,size_t cap,size_t *written) {
     if (!s || !out || !written || cap<=n) return HY_INVALID;
     int status=normalize(s,n,out,cap-1,written,true);
     if (!status) out[*written]=0;
@@ -128,5 +129,48 @@ void hy_reconsider(const ht_model *tags,const char *text,const uint32_t *offset,
         if (known!=(cut[i-1]!=0)) continue;
         bool both=evidence(tags,a,left)==2 && evidence(tags,b,right)==2;
         cut[i-1]=(uint8_t)both;
+    }
+}
+
+/* Repeated kana lose most of the context used by the classifier. Keep
+   the first noun, then prefer alternating particles and nouns to a chain
+   of identical particles. Require both readings in the tag lexicon.
+   Consume whole runs once, even in an unusually long repetition. */
+void hy_repetitions(const ht_model *tags,const char *text,const uint32_t *off,
+                    const uint32_t *cp,size_t n,uint8_t *cut) {
+    for (size_t i=0;i+3<n;i++) {
+        if (cp[i]!=cp[i+1] || cp[i]<0x3041 || cp[i]>0x3096) continue;
+        size_t end=i+2;
+        while (end<n && cp[end]==cp[i]) end++;
+        size_t first=i;
+        i=end-1;
+        if (end-first<4) continue;
+        const char *s=text+off[first];
+        const char *single=ht_base_pos(tags,s,off[first+1]-off[first]);
+        if (!single || strcmp(single,"助詞")) continue;
+        const char *pair=ht_base_pos(tags,s,off[first+2]-off[first]);
+        if (!pair || strcmp(pair,"名詞")) continue;
+        /* If the run begins inside a word, preserve it through the
+           classifier's first cut. Otherwise look for a preceding noun. */
+        size_t a=first;
+        if (a && !cut[a-1]) {
+            do { a++; } while (a<end && !cut[a-1]);
+        }
+        size_t lo=a ? a-1 : 0;
+        while (lo && !cut[lo-1] && a-lo<=128) lo--;
+        if (a-lo>128) continue;
+        const char *left=a ? ht_base_pos(tags,text+off[lo],off[a]-off[lo]) : NULL;
+        if (!left || strcmp(left,"名詞")) {
+            if (a!=first || (end-a)%3==1) continue;
+            cut[a]=0; cut[a+1]=1;
+            a+=2;
+        }
+        if (end-a<3 || (end-a)%3==2) continue;
+        /* A final isolated particle is possible before the next word. */
+        while (end-a>=3) {
+            cut[a]=1; cut[a+1]=0; cut[a+2]=1;
+            a+=3;
+        }
+        if (a<end) cut[a]=1;
     }
 }

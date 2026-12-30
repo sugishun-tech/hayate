@@ -1,6 +1,6 @@
 # 分割後の文脈タグ付け
 
-`swift`、`balanced`、`refine` は同じタグ付け器を使う。分割器が決めた UTF-8 バイト区間を入力し、各語に原形、品詞、読み、活用型、活用形を付ける。タグの推定は境界を変更しない。C17、POSIX、64 ビットリトルエンディアン向け。
+分割器が決めた UTF-8 バイト区間を入力し、各語に原形、品詞、読み、活用型、活用形を付ける。タグの推定は境界を変更しない。C17、POSIX、64 ビットリトルエンディアン向け。
 
 ## 学習と推論
 
@@ -20,6 +20,7 @@
 
 ```sh
 D=/path/to/model/kwdlc
+mkdir -p build/tags
 python3 tags/train.py "$D/dict" "$D/train.JAG" build/tags/model.ht
 cmp models/tags.bin build/tags/model.ht
 python3 tags/check.py models/tags.bin

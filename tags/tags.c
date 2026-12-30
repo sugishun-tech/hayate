@@ -271,6 +271,11 @@ static uint32_t lookup(const ht_model *m,const unsigned char *p,size_t n) {
     }
     return key?key:(digits(p,n)?2:1);
 }
+/* Dictionary prior for a spelling, before contextual disambiguation. */
+const char *ht_base_pos(const ht_model *m,const char *s,size_t n) {
+    uint32_t id=lookup(m,(const unsigned char *)s,n);
+    return id<3 ? NULL : m->pool+m->groups[m->entry[id].group].pos;
+}
 int ht_evidence(const ht_model *m,const char *surface,size_t n) {
     uint32_t id=lookup(m,(const unsigned char *)surface,n);
     return id<3 ? 0 : id<m->h->first_cold ? 2 : 1;
@@ -401,26 +406,4 @@ int ht_reading(const char *surface,size_t n,char *out,size_t cap) {
     }
     out[n]=0;
     return HY_OK;
-}
-
-/* A private formatting plan for the CLI. Keep the first few thousand
-   frequent forms and context variants, with a bounded memory footprint. */
-void ht_prepare_rows(const ht_model *m,ht_rows *out) {
-    out->base=m->h->base;
-    uint32_t hot=m->h->first_cold<HT_HOT?m->h->first_cold:HT_HOT;
-    uint32_t extra=m->h->records-m->h->base;
-    if (extra>HT_EXTRA) extra=HT_EXTRA;
-    for (uint32_t j=0;j<hot+extra;j++) {
-        uint32_t id=j<hot?j:m->h->base+(j-hot);
-        size_t n;
-        const char *tail=ht_line(m,id,&n);
-        if (!tail || n>=sizeof out->rows[0].data) continue;
-        const char *s=m->pool+m->entry[id].surface;
-        size_t z=strnlen(s,sizeof out->rows[0].data-n+1);
-        if (z+n>sizeof out->rows[0].data) continue;
-        ht_row *r=out->rows+(j<hot?j:HT_HOT+(j-hot));
-        memcpy(r->data,s,z);
-        memcpy(r->data+z,tail,n);
-        r->len=(uint8_t)(z+n);
-    }
 }

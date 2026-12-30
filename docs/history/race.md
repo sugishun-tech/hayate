@@ -1,5 +1,7 @@
 # Jagger と hayate 0.2.0 の比較
 
+> 旧版の記録。以下のコマンドや設計は [0.4.0 以前](https://github.com/sugishun-tech/hayate/tree/0.4.0) のもの。現行版は[利用ガイド](../usage.md)と[ベンチマーク](../benchmark.md)を参照。
+
 **KWDLC で分かち書きの速度と精度の両方が Jagger を上回った単一のモードはなかった。** 4 MiB 以上を処理する5試行を主比較とした。
 
 - **swift** は分かち書きで 163.86 MB/s。Jagger の 92.47 MB/s に対し、同じ周の速度比の中央値は 1.80 倍。語 F1 は 95.681% で Jagger より 1.972 ポイント低い。
@@ -7,7 +9,7 @@
 - **refine** は境界・語・品詞付き語・共通項目の4指標で Jagger を上回った。境界の誤検出と見逃しの合計は Jagger の696件から495件に、語では1,686件から1,349件に減少した。分かち書きの速度比は 0.41 倍。
 - **タグ付き通常出力** は KWDLC と自作9分野のどちらも Jagger が最速。新しい3モードは `-w` でタグを推定しない。分かち書きの速度をタグ付きの解析速度として扱うことはできない。
 
-正解は [KWDLC](https://github.com/ku-nlp/KWDLC/tree/c6ae49d29eca4e1134c6676d682adf5ed6a25f5a) の `id/split_for_pas` を Jagger 2026-12-03 の `make model-benchmark` で変換したもの。訓練12,271文、開発1,585文。設定の選択には開発データを使い、新しい解析器とモデルを固定してから評価用データで測定した。[旧版の資料](jagger.md) には同じ評価用データの集計値が含まれる。[自作9分野](../bench/data/README.md) は正解ラベルがないため、速度と入出力の確認に限って使った。
+正解は [KWDLC](https://github.com/ku-nlp/KWDLC/tree/c6ae49d29eca4e1134c6676d682adf5ed6a25f5a) の `id/split_for_pas` を Jagger 2026-12-03 の `make model-benchmark` で変換したもの。訓練12,271文、開発1,585文。設定の選択には開発データを使い、新しい解析器とモデルを固定してから評価用データで測定した。[旧版の資料](https://github.com/sugishun-tech/hayate/blob/0.4.0/docs/jagger.md) には同じ評価用データの集計値が含まれる。[自作9分野](https://github.com/sugishun-tech/hayate/blob/0.4.0/bench/data/README.md) は正解ラベルがないため、速度と入出力の確認に限って使った。
 
 ## KWDLC の評価用データ
 
@@ -24,7 +26,7 @@
 
 ### 語とタグの同時評価
 
-語の開始・終了位置と、各列のタグの両方が正しい場合の F1。共通項目は語・品詞大分類・原形・読み・活用型・活用形の同時一致。品詞細分類、追加の意味情報、未知語フラグは含まない。旧版の IPADIC は分割規約や活用名が異なるため、旧版のタグ別内訳は [JSON](../results/0.2.0/test-accuracy.json) に収録した。
+語の開始・終了位置と、各列のタグの両方が正しい場合の F1。共通項目は語・品詞大分類・原形・読み・活用型・活用形の同時一致。品詞細分類、追加の意味情報、未知語フラグは含まない。旧版の IPADIC は分割規約や活用名が異なるため、旧版のタグ別内訳は [JSON](https://github.com/sugishun-tech/hayate/blob/0.4.0/results/0.2.0/test-accuracy.json) に収録した。
 
 | 方式 | 品詞 | 原形 | 読み | 読み変換前 | 活用 | 活用語のみ | 共通項目 | 共通項目の文一致 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -68,7 +70,7 @@
 
 ### KWDLC 評価用
 
-[全試行](../results/0.2.0/test-speed.json) は2,195行・197,279 byte を22回繰り返して1試行4,340,138 byte、5試行。
+[全試行](https://github.com/sugishun-tech/hayate/blob/0.4.0/results/0.2.0/test-speed.json) は2,195行・197,279 byte を22回繰り返して1試行4,340,138 byte、5試行。
 
 | 方式 | 分かち書き | 対 Jagger | 出力 byte | 通常出力 | 対 Jagger | 出力 byte |
 |---|---:|---:|---:|---:|---:|---:|
@@ -81,7 +83,7 @@
 
 ### 自作9分野
 
-[全試行](../results/0.2.0/mixed9-speed.json) は270行・21,666 byte を194回繰り返して1試行4,203,204 byte、5試行。
+[全試行](https://github.com/sugishun-tech/hayate/blob/0.4.0/results/0.2.0/mixed9-speed.json) は270行・21,666 byte を194回繰り返して1試行4,203,204 byte、5試行。
 
 | 方式 | 分かち書き | 対 Jagger | 出力 byte | 通常出力 | 対 Jagger | 出力 byte |
 |---|---:|---:|---:|---:|---:|---:|
@@ -96,7 +98,7 @@
 
 ### KWDLC の入力を増やした追試
 
-[全試行](../results/0.2.0/test-speed-16m.json) は2,195行・197,279 byte を86回繰り返して1試行16,965,994 byte、7試行。
+[全試行](https://github.com/sugishun-tech/hayate/blob/0.4.0/results/0.2.0/test-speed-16m.json) は2,195行・197,279 byte を86回繰り返して1試行16,965,994 byte、7試行。
 
 | 方式 | 分かち書き | 対 Jagger | 出力 byte | 通常出力 | 対 Jagger | 出力 byte |
 |---|---:|---:|---:|---:|---:|---:|
@@ -109,7 +111,7 @@
 
 ## 追試方法
 
-[計測スクリプトと採点規約](../bench/race/README.md) と [外部資料の入手・準備](jagger.md) を参照。Jagger の実行ファイル、KWDLC の原文と注釈、Jagger の生成モデルは別途用意する。v0.1.0 の CLI を `../initial/hayate` に置くか、各コマンドに `--old` でパスを指定する。旧版がない場合は `all` から `old,old-fast,` を削除する。旧版が使う IPADIC モデルは `build/hayate.hyd`。各 JSON に使用したファイルの SHA-256 とサイズ、引数、入力・出力情報、速度測定時の全試行の秒数と順序を収録した。
+[計測スクリプトと採点規約](https://github.com/sugishun-tech/hayate/blob/0.4.0/bench/race/README.md) と [外部資料の入手・準備](https://github.com/sugishun-tech/hayate/blob/0.4.0/docs/jagger.md) を参照。Jagger の実行ファイル、KWDLC の原文と注釈、Jagger の生成モデルは別途用意する。v0.1.0 の CLI を `../initial/hayate` に置くか、各コマンドに `--old` でパスを指定する。旧版がない場合は `all` から `old,old-fast,` を削除する。旧版が使う IPADIC モデルは `build/hayate.hyd`。各 JSON に使用したファイルの SHA-256 とサイズ、引数、入力・出力情報、速度測定時の全試行の秒数と順序を収録した。
 
 ```sh
 set -eu
@@ -129,7 +131,7 @@ taskset -c 2 python3 bench/race/run.py --engines "$fast" --dataset test --task s
 
 ## 追加計測での CPU 時間と経過時間
 
-16 MiB 追試で変動が大きかったため、同じ実行ファイルで子プロセスの CPU 時間と経過時間を両方測った。KWDLC 評価文を43回繰り返し、1試行8,482,997 byte、各条件のウォームアップ1回と計時8回。CPU 時間は `getrusage(RUSAGE_CHILDREN)` のユーザー時間とシステム時間の和の差分。どの列も入力 MB/s の中央値で、CPU 時間は実際の経過時間と区別する。[入力・時間・出力・ハッシュ](../results/0.2.0/test-cpu.json) も記録した。
+16 MiB 追試で変動が大きかったため、同じ実行ファイルで子プロセスの CPU 時間と経過時間を両方測った。KWDLC 評価文を43回繰り返し、1試行8,482,997 byte、各条件のウォームアップ1回と計時8回。CPU 時間は `getrusage(RUSAGE_CHILDREN)` のユーザー時間とシステム時間の和の差分。どの列も入力 MB/s の中央値で、CPU 時間は実際の経過時間と区別する。[入力・時間・出力・ハッシュ](https://github.com/sugishun-tech/hayate/blob/0.4.0/results/0.2.0/test-cpu.json) も記録した。
 
 | 方式 | 分かち書き・経過時間 | 分かち書き・CPU 時間 | 通常・経過時間 | 通常・CPU 時間 |
 |---|---:|---:|---:|---:|

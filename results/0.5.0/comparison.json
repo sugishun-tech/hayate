@@ -1,0 +1,58 @@
+{
+  "dataset": "test",
+  "rounds": 7,
+  "engines": {
+    "mecab-juman": {
+      "word_f1": 0.9705214155295692,
+      "joint_f1": 0.9055709646396365,
+      "wakati_MB_s": 3.607386316184666,
+      "full_MB_s": 3.360361466522644
+    },
+    "mecab": {
+      "word_f1": 0.8263063209295405,
+      "wakati_MB_s": 5.289657562955353,
+      "full_MB_s": 5.154549073303896
+    },
+    "jagger": {
+      "word_f1": 0.9765324870552865,
+      "joint_f1": 0.9463281554479149,
+      "wakati_MB_s": 108.00863812679756,
+      "full_MB_s": 82.40200510739487
+    },
+    "hayate": {
+      "word_f1": 0.9824556513983919,
+      "joint_f1": 0.957288778027062,
+      "wakati_MB_s": 39.971949057020794,
+      "full_MB_s": 25.599216278370854
+    }
+  },
+  "hayate_vs": {
+    "mecab-juman": {
+      "word_f1_pp": 1.1934235868822696,
+      "joint_f1_pp": 5.171781338742553,
+      "higher_accuracy": true,
+      "wakati_ratio": 10.87073508223674,
+      "full_ratio": 7.75854837231223,
+      "faster_both": true
+    },
+    "mecab": {
+      "word_f1_pp": 15.614933046885138,
+      "higher_accuracy": true,
+      "wakati_ratio": 7.488551625267042,
+      "full_ratio": 5.112516818394399,
+      "faster_both": true
+    },
+    "jagger": {
+      "word_f1_pp": 0.5923164343105358,
+      "joint_f1_pp": 1.0960622579147095,
+      "higher_accuracy": true,
+      "wakati_ratio": 0.3547839108700296,
+      "full_ratio": 0.31066254085695233,
+      "faster_both": false
+    }
+  },
+  "goals": {
+    "minimum": true,
+    "stretch": false
+  }
+}

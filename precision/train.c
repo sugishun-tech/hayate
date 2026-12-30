@@ -34,7 +34,7 @@ static void add_types(Pattern *p,const uint8_t *t) {
         }
     }
 }
-static void feats(Pattern *p,const uint32_t *x,const uint8_t *t,const HpMarks *d,unsigned mode) {
+static void feats(Pattern *p,const uint32_t *x,const uint8_t *t,const HpMarks *d) {
     for (unsigned i=0;i<6;i++) add(p,hp_uni(x[i])*8+5-i);
     for (unsigned i=0;i<5;i++) add(p,hp_bi(x[i],x[i+1])*8+5-i);
     for (unsigned i=0;i<4;i++) add(p,hp_tri(x[i],x[i+1],x[i+2])*8+5-i);
@@ -50,15 +50,11 @@ static void feats(Pattern *p,const uint32_t *x,const uint8_t *t,const HpMarks *d
         add(p,off+a*256+b);
         add(p,off+65536+(a&31)*32+(b&31));
         add(p,off+66560+(a>>5)*9+(b>>5));
-        if (mode&1) add(p,HP_CTX+(i*9+(a>>5))*64+t[2]*8+t[3]);
-        if (mode&2) {
-            add(p,HP_EXT+i*512+d[-1].s[i]);
-            add(p,HP_EXT+i*512+256+d[1].s[i]);
-        }
-        if (mode&4) {
-            add(p,hp_context(i*2,a,x[2]));
-            add(p,hp_context(i*2+1,a,x[3]));
-        }
+        add(p,HP_CTX+(i*9+(a>>5))*64+t[2]*8+t[3]);
+        add(p,HP_EXT+i*512+d[-1].s[i]);
+        add(p,HP_EXT+i*512+256+d[1].s[i]);
+        add(p,hp_context(i*2,a,x[2]));
+        add(p,hp_context(i*2+1,a,x[3]));
     }
     add(p,HP_LEN+lengths);
 }
@@ -85,7 +81,7 @@ static Set read_set(const char *path,const hp_model *m) {
         for (unsigned i=1;i<n;i++) {
             Pattern *p=a.data+a.num++;
             p->nz=0; p->alpha=0; p->y=y[i-1]?1:-1;
-            feats(p,x+i-1,t+i-1,d+i,m->disk->mode);
+            feats(p,x+i-1,t+i-1,d+i);
         }
         free(x);free(t);free(y);free(d);
     }
@@ -136,10 +132,10 @@ static void evaluate(Set a,unsigned epoch) {
     fprintf(stderr,"dev epoch=%u float=%.6f q8=%.6f TP=%u FP=%u FN=%u\n",epoch,2.0*ft/(fp+gold),2.0*tp/(pred+gold),tp,pred-tp,gold-tp);
 }
 int main(int argc,char **argv) {
-    if (argc!=8) die("lex train dev output cost mode epochs");
-    unsigned mode=(unsigned)atoi(argv[6]),epochs=(unsigned)atoi(argv[7]);
+    if (argc!=7) die("lex train dev output cost epochs");
+    unsigned epochs=(unsigned)atoi(argv[6]);
     float cost=strtof(argv[5],NULL);
-    if (mode>7 || !(cost>=.00001f && cost<=100) || !epochs || epochs>500) die("parameters");
+    if (!(cost>=.00001f && cost<=100) || !epochs || epochs>500) die("parameters");
     FILE *f=fopen(argv[1],"rb");
     if (!f || fseek(f,0,SEEK_END)) die("cannot read lexicon");
     long n=ftell(f);
@@ -149,7 +145,7 @@ int main(int argc,char **argv) {
     HpDisk *h=calloc(1,bytes);
     if (!h || fread((char *)h+offsetof(HpDisk,states),1,(size_t)n,f)!=(size_t)n) die("lexicon");
     fclose(f);
-    memcpy(h->magic,"HPLEX002",8);h->mode=mode;
+    memcpy(h->magic,"HPLEX002",8);h->features=HP_FEATURES;
     /* Temporary lexicon is private output from lex.py. */
     if (sizeof(*h)+(size_t)h->slots*8!=bytes) die("lexicon layout");
     hp_model model={.disk=h,.edges=(const HpEdge *)(h+1),.bytes=bytes};

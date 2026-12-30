@@ -27,8 +27,8 @@ FIELDS = ("boundary", "word", "pos", "lemma", "reading", "inflection", "joint",
 TARGETS = ("boundary", "word", "pos", "joint")
 LOCAL = ("gold", "gold_holdout", "practical")
 TESTS = Path(os.path.relpath(Path(__file__).resolve().parents[2] / "tests"))
-IPADIC = ("mecab", "full", "exact", "fast", "old", "old-fast")
-MECAB = ("mecab", "mecab-juman")
+MECAB = ("mecab-juman", "mecab")
+ENGINES = (*MECAB, "jagger", "hayate")
 
 
 @lru_cache(maxsize=1)
@@ -265,7 +265,7 @@ def local_accuracy(a, sample, commands):
         rows = []
         for (_,text,gold),words in zip(corpus,parsed[name,"full"]):
             pred = local.index_tokens(text, (dict(surface=t.surface) for t in words))
-            c = local.score(text,gold,pred,known=set(),tags=False)
+            c = local.score(text,gold,pred,tags=False)
             rows.append(dict(boundary=(c["matched_boundaries"],c["predicted_boundaries"],c["gold_boundaries"]),
                              word=(c["matched_tokens"],c["predicted_tokens"],c["gold_tokens"])))
         scores[name] = rows
@@ -284,7 +284,7 @@ def accuracy(a, sample, commands, model):
     raw = (model/(a.dataset+".JAG")).read_bytes()
     gold,_,_ = inspect(raw,"full","jagger",source)
     diag, parsed = checked_output(commands,sample,source)
-    scores = {name:[counts(g,p,tags=name not in IPADIC) for g,p in zip(gold,parsed[name,"full"])]
+    scores = {name:[counts(g,p,tags=name != "mecab") for g,p in zip(gold,parsed[name,"full"])]
               for name in a.engines}
     seen = set(lines((model/"train").read_bytes()))
     fresh = []
@@ -310,7 +310,7 @@ def accuracy(a, sample, commands, model):
                 for span,t in selected.items():
                     if span in pi:
                         span_ok += 1
-                        if name not in IPADIC:
+                        if name != "mecab":
                             flags=counts([t],[pi[span]])
                             joint_ok += flags["joint"][0]
                             pos_ok += flags["pos"][0]
@@ -318,7 +318,7 @@ def accuracy(a, sample, commands, model):
                 sub.append((total,span_ok,pos_ok,read_ok,joint_ok))
             total,sw,sp,sr,sj=map(sum,zip(*sub))
             item = dict(gold=total, word_tp=sw, word_recall=sw/total if total else None)
-            if name not in IPADIC:
+            if name != "mecab":
                 item.update(pos_tp=sp, reading_tp=sr, joint_tp=sj, joint_recall=sj/total if total else None)
             strata["absent" if is_oov else "present"] = item
         by_vocab[name]=strata
@@ -402,21 +402,14 @@ def setup(a):
             files.append(Path(exe))
             files.extend(dic/n for n in ("dicrc","sys.dic","char.bin","unk.dic","matrix.bin"))
             cmd=[exe,"-r",os.devnull,"-d",str(dic)]
-        elif engine in ("old","old-fast"):
-            files += [a.old,a.old_dict]
-            cmd=[str(a.old),"-d",str(a.old_dict),"-m","exact" if engine=="old" else "fast"]
-        elif engine in IPADIC:
-            files += [a.new, a.dictionary]
-            cmd=[str(a.new),"-d",str(a.dictionary),"-m",engine]
+        elif engine == "hayate":
+            exe = Path("build/hayate")
+            directory = Path(os.getenv("HAYATE_MODELS", "models"))
+            # Both outputs consult the tag lexicon to determine boundaries.
+            files += [exe, directory/"refine.bin", directory/"tags.bin"]
+            cmd = [str(exe)]
         else:
-            files += [a.new,*a.model_file]
-            directory = Path(os.getenv("HAYATE_MODELS","models"))
-            if not a.model_file:
-                segmenter = "refine" if engine=="practical" else engine
-                files.append(directory/(segmenter+".bin"))
-                if "full" in a.formats or engine=="practical":
-                    files.append(directory/"tags.bin")
-            cmd=[str(a.new),"-M",str(directory),"-m",engine]
+            raise ValueError(f"Unknown engine: {engine}")
         wakati = "-Owakati" if engine in MECAB else "-w"
         for fmt in a.formats:
             table[engine,fmt]=["taskset","-c",str(a.cpu),*cmd]+([wakati] if fmt=="wakati" else [])
@@ -443,8 +436,8 @@ def parse():
     p.add_argument("--task",choices=("accuracy","speed"),default="accuracy")
     p.add_argument("--dataset",default="dev",choices=["dev","test","mixed9",*LOCAL]+
                    sorted(f.stem for f in Path("bench/data").glob("*.txt")))
-    p.add_argument("--engines",default="jagger,old,swift,refine",
-                   help="comma separated, first engine is the reference")
+    p.add_argument("--engines",default=",".join(ENGINES),
+                   help="comma separated, first engine is the reference (default: %(default)s)")
     p.add_argument("--format",default="both",choices=("both","wakati","full"))
     p.add_argument("--rounds",type=int,default=5)
     p.add_argument("--bootstrap",type=int,default=2000)
@@ -454,16 +447,10 @@ def parse():
     p.add_argument("--mecab",default=os.getenv("MECAB_BIN","mecab"))
     p.add_argument("--mecab-dic",type=Path,default=os.getenv("MECAB_DIC"),help="UTF-8 IPADIC directory")
     p.add_argument("--mecab-juman",type=Path,default=os.getenv("MECAB_JUMAN"),help="UTF-8 JUMAN dictionary directory")
-    p.add_argument("--dictionary",type=Path,default=os.getenv("HAYATE_DICT","build/hayate.hyd"))
-    p.add_argument("--old",type=Path,default=Path("../initial/hayate"))
-    p.add_argument("--old-dict",type=Path,default=Path("build/hayate.hyd"))
-    p.add_argument("--new",type=Path,default=Path("build/hayate"))
-    p.add_argument("--model-file",type=Path,action="append",default=[],
-                   help="new model files to fingerprint instead of automatic detection (repeatable)")
     a=p.parse_args()
     a.engines=a.engines.split(",")
-    if not all(n and n.replace("-","").replace("_","").isalnum() for n in a.engines):
-        p.error("invalid engine name")
+    if not set(a.engines) <= set(ENGINES):
+        p.error("choose engines from " + ", ".join(ENGINES))
     if len(a.engines)!=len(set(a.engines)):
         p.error("duplicate engine")
     if "mecab" in a.engines and not a.mecab_dic:
@@ -483,18 +470,20 @@ def parse():
 def main():
     a=parse()
     model,commands,paths,source,raw=setup(a)
+    annotations = []
     if a.task=="accuracy" and a.dataset not in LOCAL:
-        paths += [model/"train",model/"train.JAG",model/(a.dataset+".JAG")]
+        annotations = [model/"train",model/"train.JAG",model/(a.dataset+".JAG")]
     pre=fingerprints(paths)
+    references=fingerprints(annotations)
     context=dict(harness_sha256=sha(Path(__file__).read_bytes()),task=a.task,dataset=a.dataset,cpu=a.cpu,engines=a.engines,
         input_files=list(map(str,source)),sample_bytes=len(raw),sample_sha256=sha(raw),
         sentences=raw.count(b"\n"),chars=len(raw.decode())-raw.count(b"\n"),files=pre)
     if a.task=="speed":
         context.update(speed(a,raw,commands))
     else:
-        context.update(accuracy(a,raw,commands,model))
-    if fingerprints(paths)!=pre:
-        sys.exit("An executable or model changed during this measurement")
+        context.update(accuracy(a,raw,commands,model), annotation_files=references)
+    if fingerprints(paths)!=pre or fingerprints(annotations)!=references:
+        sys.exit("An executable, model or annotation changed during this measurement")
     print(json.dumps(context,ensure_ascii=False,indent=2))
 
 

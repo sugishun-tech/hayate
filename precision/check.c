@@ -1,5 +1,5 @@
 /* Regression tests independent of training corpora. */
-#include "precision.h"
+#include "internal.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +11,47 @@ static uint32_t random32(void) {
     seed=seed*1664525u+1013904223u;
     return seed;
 }
+/* Recompute each margin from the training feature indices. This path
+   neither defers trie matches nor uses the packed score tables. */
+static void check_scores(const hp_model *m,const uint32_t *cp,size_t n,
+                         const int32_t *scores) {
+    HpMarks *marks=malloc((n+1)*sizeof *marks);
+    assert(marks);
+    hp_match(m,cp,n,marks);
+    const int8_t *q=m->disk->weights;
+    for (size_t i=1;i<n;i++) {
+        unsigned tid=0,x[6]={0};
+        int z=0;
+        for (unsigned j=0;j<6;j++) {
+            size_t k=i+j-3;
+            tid*=8;
+            if (k<n) {
+                tid+=hp_kind(cp[k]);
+                x[j]=cp[k]+1;
+            }
+        }
+        z+=m->disk->types[tid];
+        for (unsigned j=0;j<6;j++) z+=q[hp_uni(x[j])*8+5-j];
+        for (unsigned j=0;j<5;j++) z+=q[hp_bi(x[j],x[j+1])*8+5-j];
+        for (unsigned j=0;j<4;j++) z+=q[hp_tri(x[j],x[j+1],x[j+2])*8+5-j];
+        unsigned lengths=0;
+        for (unsigned j=0;j<3;j++) {
+            unsigned a=marks[i].s[j],b=marks[i].s[(j+1)%3];
+            lengths=lengths*9+(a>>5);
+            const int8_t *f=q+HP_WORD+j*(256+32+9);
+            const int8_t *g=q+HP_PAIR+j*(65536+1024+81);
+            z+=f[a]+f[256+(a&31)]+f[288+(a>>5)];
+            z+=g[a*256+b]+g[65536+(a&31)*32+(b&31)]+g[66560+(a>>5)*9+(b>>5)];
+            z+=q[HP_CTX+(j*9+(a>>5))*64+((tid>>6)&63)];
+            z+=q[HP_EXT+512*j+marks[i-1].s[j]]+q[HP_EXT+512*j+256+marks[i+1].s[j]];
+            z+=q[hp_context(2*j,a,x[2])]+q[hp_context(2*j+1,a,x[3])];
+        }
+        assert(scores[i-1]==z+q[HP_LEN+lengths]);
+    }
+    assert(scores[n-1]==INT32_MAX);
+    free(marks);
+}
+
 int main(int argc,char **argv) {
     if (argc!=2) return 1;
     assert(!hp_load(NULL));
@@ -34,7 +75,10 @@ int main(int argc,char **argv) {
             x[i]=(r&7)?vocab[(r>>4)%(sizeof vocab/sizeof *vocab)]:r%0x110000;
         }
         memset(y,0xaa,n);
-        assert(!hp_predict(m,x,n,y));
+        int32_t *scores=malloc(n*sizeof *scores);
+        assert(scores && !hp_predict_scored(m,x,n,y,scores));
+        check_scores(m,x,n,scores);
+        free(scores);
         for (size_t i=0;i<n;i++) assert(y[i]<=1);
         assert(y[n-1]==1);
         /* Every slice with both halos available must give the same cuts. */

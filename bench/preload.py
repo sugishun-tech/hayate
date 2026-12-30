@@ -1,6 +1,6 @@
 """Time construction, first use and reuse separately, one Python call per line.
 
-Run: PYTHONPATH=python python3 bench/preload.py --mode balanced
+Run: PYTHONPATH=python python3 bench/preload.py
 To measure another build, point PYTHONPATH and HAYATE_LIB at that build.
 """
 import argparse
@@ -15,22 +15,22 @@ from time import perf_counter_ns
 from hayate import Analyzer
 
 
-def measure(method, docs, mode, repeat):
+def measure(method, docs, repeat):
     start = perf_counter_ns()
     analyzer = Analyzer()
     ready = perf_counter_ns()
     try:
         run = getattr(analyzer, method)
-        first = run(docs[0], mode)
+        first = run(docs[0])
         finish = perf_counter_ns()
         # One complete warm-up pass, with checks outside the timed sections.
-        results = [run(doc, mode) for doc in docs]
+        results = [run(doc) for doc in docs]
         if first != results[0]:
             raise RuntimeError("first call differs from repeated call")
         start_run = perf_counter_ns()
         for _ in range(repeat):
             for doc in docs:
-                run(doc, mode)
+                run(doc)
         elapsed = perf_counter_ns() - start_run
     finally:
         analyzer.close()
@@ -43,8 +43,6 @@ def measure(method, docs, mode, repeat):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", default="balanced",
-                        choices=("balanced", "refine", "practical", "swift", "full", "exact", "fast", "search"))
     parser.add_argument("--rounds", type=int, default=7)
     parser.add_argument("--repeat", type=int, default=5)
     args = parser.parse_args()
@@ -60,7 +58,7 @@ def main():
     reference = None
     for i in range(args.rounds):
         for method in sorted(samples, reverse=bool(i % 2)):
-            sample, words = measure(method, docs, args.mode, args.repeat)
+            sample, words = measure(method, docs, args.repeat)
             if reference is None:
                 reference = words
             elif words != reference:

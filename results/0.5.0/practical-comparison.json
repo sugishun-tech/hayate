@@ -1,0 +1,53 @@
+{
+  "dataset": "practical",
+  "rounds": 7,
+  "engines": {
+    "mecab-juman": {
+      "word_f1": 0.7830188679245284,
+      "wakati_MB_s": 9.307419845239396,
+      "full_MB_s": 8.19481279296844
+    },
+    "mecab": {
+      "word_f1": 0.7110091743119266,
+      "wakati_MB_s": 13.341796003636782,
+      "full_MB_s": 11.953961907998085
+    },
+    "jagger": {
+      "word_f1": 0.7557603686635944,
+      "wakati_MB_s": 77.75330869224878,
+      "full_MB_s": 76.61843164975132
+    },
+    "hayate": {
+      "word_f1": 0.9838709677419355,
+      "wakati_MB_s": 42.58798779618767,
+      "full_MB_s": 27.12582827293437
+    }
+  },
+  "hayate_vs": {
+    "mecab-juman": {
+      "word_f1_pp": 20.085209981740714,
+      "higher_accuracy": true,
+      "wakati_ratio": 4.683558805021558,
+      "full_ratio": 3.261554689771266,
+      "faster_both": true
+    },
+    "mecab": {
+      "word_f1_pp": 27.286179343000892,
+      "higher_accuracy": true,
+      "wakati_ratio": 3.1920730750626674,
+      "full_ratio": 2.206444835681909,
+      "faster_both": true
+    },
+    "jagger": {
+      "word_f1_pp": 22.811059907834107,
+      "higher_accuracy": true,
+      "wakati_ratio": 0.5025303066637847,
+      "full_ratio": 0.3539887182328964,
+      "faster_both": false
+    }
+  },
+  "goals": {
+    "minimum": true,
+    "stretch": false
+  }
+}

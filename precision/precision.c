@@ -19,7 +19,7 @@ static bool validate(hp_model *m) {
     const HpDisk *h=m->disk;
     const uint16_t arch=1;
     if (*(const unsigned char *)&arch!=1 || memcmp(h->magic,"HPLEX002",8) ||
-        h->mode>7 || h->reserved || h->states || h->slots<65536 ||
+        h->features!=HP_FEATURES || h->reserved || h->states || h->slots<65536 ||
         h->slots>UINT32_C(1)<<27 ||
         sizeof(*h)+sizeof(HpEdge)*h->slots!=m->bytes) return false;
     m->edges=(const HpEdge *)(h+1);
@@ -48,10 +48,25 @@ hp_model *hp_load(const char *path) {
         const int8_t *g=q+HP_PAIR+i*(65536+1024+81);
         for (unsigned a=0;a<256;a++) {
             int base=f[a]+f[256+(a&31)]+f[288+(a>>5)];
-            for (unsigned b=0;b<256;b++)
-                m->pair[i][a*256+b]=(int16_t)(base+g[a*256+b]+
-                          g[65536+(a&31)*32+(b&31)]+g[66560+(a>>5)*9+(b>>5)]);
+            /* Three biased lanes per entry: local score and the two
+               neighbouring contributions. Max after summing three entries
+               is 4608, 765, 765 respectively, so carries never cross lanes. */
+            const int8_t *ext=q+HP_EXT+i*512;
+            uint64_t sides=((uint64_t)(128+ext[a])<<16) |
+                           ((uint64_t)(128+ext[256+a])<<32);
+            for (unsigned b=0;b<256;b++) {
+                int local=base+g[a*256+b]+g[65536+(a&31)*32+(b&31)]+
+                          g[66560+(a>>5)*9+(b>>5)];
+                m->pair[i][a*256+b]=sides | (unsigned)(768+local);
+            }
         }
+    }
+    for (unsigned i=0;i<512;i++) {
+        unsigned a=i>>6,b=(i>>3)&7,c=i&7;
+        const int8_t *ctx=q+HP_CTX;
+        for (unsigned k=0;k<64;k++)
+            m->lengths[i][k]=(int16_t)(q[HP_LEN+a*81+b*9+c]+ctx[a*64+k]+
+                    ctx[(9+b)*64+k]+ctx[(18+c)*64+k]);
     }
     for (unsigned i=0;i<65536;i++) m->kinds[i]=(uint8_t)hp_kind(i);
     return m;
@@ -62,26 +77,20 @@ void hp_prefault(const hp_model *m) {
 void hp_destroy(hp_model *m) {
     if (m) {munmap((void *)m->disk,m->bytes);free(m);}
 }
-static inline int dictionary(const hp_model *m,const HpMarks *d,const uint32_t *x,unsigned tid) {
-    const int8_t *q=m->disk->weights;
-    const unsigned mode=m->disk->mode;
+static inline uint64_t packed(const hp_model *m,const HpMarks *d) {
     unsigned a=d->s[0],b=d->s[1],c=d->s[2];
-    int z=m->pair[0][a*256+b]+m->pair[1][b*256+c]+m->pair[2][c*256+a]+
-          q[HP_LEN+(a>>5)*81+(b>>5)*9+(c>>5)];
-    if (mode&1) {
-        const int8_t *p=q+HP_CTX+((tid>>6)&63);
-        z+=p[(a>>5)*64]+p[9*64+(b>>5)*64]+p[18*64+(c>>5)*64];
-    }
-    if (mode&2) {
-        const int8_t *p=q+HP_EXT;
-        z+=p[d[-1].s[0]]+p[256+d[1].s[0]]+p[512+d[-1].s[1]]+
-           p[768+d[1].s[1]]+p[1024+d[-1].s[2]]+p[1280+d[1].s[2]];
-    }
-    if (mode&4) {
-        z+=q[hp_context(0,a,x[0])]+q[hp_context(1,a,x[1])]+
-           q[hp_context(2,b,x[0])]+q[hp_context(3,b,x[1])]+
-           q[hp_context(4,c,x[0])]+q[hp_context(5,c,x[1])];
-    }
+    return m->pair[0][a*256+b]+m->pair[1][b*256+c]+m->pair[2][c*256+a];
+}
+static inline int dictionary(const hp_model *m,const HpMarks *d,const uint32_t *x,
+                             unsigned tid,uint64_t left,uint64_t here,uint64_t right) {
+    const int8_t *q=m->disk->weights;
+    unsigned a=d->s[0],b=d->s[1],c=d->s[2];
+    unsigned lens=((a>>5)<<6)|((b>>5)<<3)|(c>>5);
+    int z=(int)((here&65535)+((left>>16)&65535)+(right>>32))-3*(768+128+128);
+    z+=m->lengths[lens][(tid>>6)&63];
+    z+=q[hp_context(0,a,x[0])]+q[hp_context(1,a,x[1])]+
+       q[hp_context(2,b,x[0])]+q[hp_context(3,b,x[1])]+
+       q[hp_context(4,c,x[0])]+q[hp_context(5,c,x[1])];
     return z;
 }
 #ifdef HP_VECTOR
@@ -90,14 +99,58 @@ static inline __m128i gather8(const int8_t *p) {
     return _mm_unpacklo_epi8(v,_mm_cmpgt_epi8(_mm_setzero_si128(),v));
 }
 #endif
+/* First populate all length-1 and length-2 matches in a single forward
+   pass. Defer the (sparse) longer prefixes until these writes are final.
+   This keeps the first two trie probes at adjacent positions independent. */
+static void match_block(const hp_model *m,const uint32_t *cp,unsigned n,
+                        HpMarks *d,uint8_t *kinds,uint32_t *x) {
+    struct Prefix { unsigned start,base; } pending[HP_LIMIT+2*HP_PAD];
+    unsigned count=0,previous=0;
+    d[0]=(HpMarks){{0,0,0}};
+    for (unsigned i=0;i<n;i++) {
+        unsigned ch=cp[i],v=ch<65536 ? m->disk->root[ch] : 0;
+        kinds[i]=ch<65536 ? m->kinds[ch] : 7;
+        x[i]=ch+1;
+        unsigned a=v>>24;
+        if (a) a+=32;
+        unsigned base=v&0xffffff;
+        v=i+1<n ? hp_next(m,base,cp[i+1]) : 0;
+        if (!base) v=0;
+        unsigned b=v>>24;
+        if (b) b+=64;
+        d[i].s[0]=(uint8_t)(b ? b : a);
+        d[i+1].s[1]=(uint8_t)(previous ? previous : a);
+        d[i+1].s[2]=(uint8_t)b;
+        previous=b;
+        if (v&0xffffff) pending[count++]=(struct Prefix){i,v&0xffffff};
+    }
+    d[n].s[0]=0;
+    for (unsigned r=0;r<count;r++) {
+        unsigned i=pending[r].start, base=pending[r].base;
+        for (unsigned j=i+2;j<n && j<i+8;j++) {
+            unsigned v=hp_next(m,base,cp[j]);
+            if (v>>24) {
+                unsigned len=j+1-i;
+                unsigned c=(v>>24)+(len<7?len:7)*32;
+                d[i].s[0]=(uint8_t)c;
+                /* Earlier starts win, including ties in bucket 7. */
+                if (d[j+1].s[1]<96) d[j+1].s[1]=(uint8_t)c;
+                for (unsigned k=i+1;k<=j;k++)
+                    d[k].s[2]=(uint8_t)hp_max(c,d[k].s[2]);
+            }
+            base=v&0xffffff;
+            if (!base) break;
+        }
+    }
+}
 static void block(const hp_model *m,const uint32_t *cp,unsigned n,uint8_t *cut,int32_t *scores) {
     uint32_t x[HP_LIMIT+2*HP_PAD+10];
     uint8_t t[HP_LIMIT+2*HP_PAD+10];
     HpMarks d[HP_LIMIT+2*HP_PAD+1];
-    hp_match(m,cp,n,d);
+    match_block(m,cp,n,d,t+2,x+2);
     t[0]=t[1]=0;x[0]=x[1]=0;
-    for (unsigned i=0;i<n;i++) {t[i+2]=(uint8_t)(cp[i]<65536?m->kinds[cp[i]]:7);x[i+2]=cp[i]+1;}
     for (unsigned i=2+n;i<8+n;i++) t[i]=0,x[i]=0;
+    uint64_t left=packed(m,d),here=packed(m,d+1);
     unsigned tid=0;
     const int8_t *q=m->disk->weights;
 #ifdef HP_VECTOR
@@ -121,7 +174,9 @@ static void block(const hp_model *m,const uint32_t *cp,unsigned n,uint8_t *cut,i
         tid=((tid<<3)|t[j])&(HP_TBL-1);
         if (j>=5) {
             value+=m->disk->types[tid];
-            value+=dictionary(m,d+j-4,x+j-3,tid);
+            uint64_t right=packed(m,d+j-3);
+            value+=dictionary(m,d+j-4,x+j-3,tid,left,here,right);
+            left=here; here=right;
             cut[j-5]=(uint8_t)(value>0);
             if (scores) scores[j-5]=value;
         }

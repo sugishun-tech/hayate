@@ -7,8 +7,8 @@ exec taskset -c "$CPU" "${PYTHON:-python3}" - <<'PY'
 import hashlib, json, os, platform, shutil, statistics, subprocess, sys, tempfile
 from pathlib import Path
 
-model = Path("build/hayate.hyd")
-src = ["src/hayate.c", "src/io.c", "src/practical.c", "src/spans.c", "precision/precision.c", "tags/tags.c", "swift/swift.c", "balanced/balanced.c", "bench/speed.c"]
+model = Path("models")
+src = ["src/hayate.c", "src/io.c", "src/practical.c", "src/spans.c", "precision/precision.c", "tags/tags.c", "bench/speed.c"]
 common = ["-O3", "-std=c17", "-Wall", "-Wextra", "-Iinclude", "-pthread"]
 data = Path("build/corpora")
 train = data / "livedoor.txt"
@@ -20,7 +20,6 @@ if not train.is_file():
     # and replace mixed9 with the complementary hand-authored set(s) for evaluation.
     train = data / "tech.txt"
     tests[0] = data / "jobs.txt"
-modes = ("exact", "full")
 target = int(os.getenv("TARGET", "350000"))
 half = int(os.getenv("HALF_ROUNDS", "4"))
 if not 3 <= half <= 101 or not 1 <= target <= 1000000000:
@@ -41,13 +40,13 @@ def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 def state():
-    return {str(p): sha(p) for p in [model, *src, "include/hayate.h", train, *tests]}
+    return {str(p): sha(p) for p in [model/"refine.bin", model/"tags.bin", *src, "include/hayate.h", train, *tests]}
 
 def run(cmd, **kw):
     return subprocess.check_output(cmd, text=True, **kw).strip()
 
-def invoke(exe, mode, corpus, n, env=None):
-    return json.loads(run([exe, model, mode, corpus, str(target), str(n)], env=env))
+def invoke(exe, corpus, n, env=None):
+    return json.loads(run([exe, model, corpus, str(target), str(n)], env=env))
 
 def median_mad(x):
     med = statistics.median(x)
@@ -86,9 +85,8 @@ def benchmark(tmp):
                     use = [f"-fprofile-instr-use={root}/merged.profdata",
                            "-Werror=profile-instr-out-of-date"]
                 subprocess.run(command + gen, check=True)
-                for mode in modes:
-                    env = dict(os.environ, LLVM_PROFILE_FILE=f"{root}/{mode}.profraw")
-                    invoke(exe, mode, train, 1, env)
+                env = dict(os.environ, LLVM_PROFILE_FILE=f"{root}/train.profraw")
+                invoke(exe, train, 1, env)
                 if family == "clang":
                     subprocess.run([profdata, "merge", "-o", root/"merged.profdata",
                                     *sorted(root.glob("*.profraw"))], check=True)
@@ -105,14 +103,13 @@ def benchmark(tmp):
         for name in pass_order:
             print("timing", name, file=sys.stderr, flush=True)
             for corpus in tests:
-                for mode in modes:
-                    r = invoke(builds[name], mode, corpus, half)
-                    label = corpus.stem + "/" + mode
-                    check = {k:r[k] for k in ("tokens", "docs", "bytes", "chars", "loops", "checksum")}
-                    if report["outputs"].setdefault(label, check) != check:
-                        raise SystemExit(f"output mismatch: {name} {label}")
-                    result = report["trials"].setdefault(label, {}).setdefault(name, {})
-                    result.setdefault("samples_MB_s", []).extend(r["samples_MB_s"])
+                r = invoke(builds[name], corpus, half)
+                label = corpus.stem
+                check = {k:r[k] for k in ("tokens", "docs", "bytes", "chars", "loops", "checksum")}
+                if report["outputs"].setdefault(label, check) != check:
+                    raise SystemExit(f"output mismatch: {name} {label}")
+                result = report["trials"].setdefault(label, {}).setdefault(name, {})
+                result.setdefault("samples_MB_s", []).extend(r["samples_MB_s"])
     for label, builds in report["trials"].items():
         for name, result in builds.items():
             med, mad = median_mad(result["samples_MB_s"])

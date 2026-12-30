@@ -19,15 +19,15 @@ import sys
 model=Path(sys.argv[1]).read_bytes()
 work=Path(sys.argv[2])
 bad=work/'broken.hpb'
-for which in ['magic','mode','tail','truncated','header']:
+for which in ['magic','features','tail','truncated','header']:
     b=bytearray(model)
     if which=='tail': b[-4:]=b'\xff'*4
-    elif which=='mode': struct.pack_into('<I',b,8,999)
+    elif which=='features': struct.pack_into('<I',b,8,3)
     elif which=='magic': b[0]^=1
     elif which=='truncated': b.pop()
     else: b=b[:64]
     bad.write_bytes(b)
     p=subprocess.run([str(work/'auto'),str(bad)],stdout=subprocess.DEVNULL)
     if p.returncode!=1: sys.exit('malformed model check failed: '+which)
-print('HP: scalar/vector equality, block halos, five malformed inputs OK')
+print('HP: signed margins, scalar/vector equality, block halos, five malformed inputs OK')
 PY

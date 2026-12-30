@@ -36,11 +36,10 @@ def main():
     p.add_argument('-o','--output',type=Path,default=Path('build/precision/model.hpb'))
     p.add_argument('--work',type=Path,default=Path('build/precision'))
     p.add_argument('--cost',type=float,default=.18)
-    p.add_argument('--mode',type=int,default=7)
     p.add_argument('--epochs',type=int,default=20)
     a=p.parse_args()
     if sys.byteorder!='little': raise ValueError('little endian only')
-    if not (1<=a.epochs<=500 and 0<=a.mode<=7 and .00001<=a.cost<=100):
+    if not (1<=a.epochs<=500 and .00001<=a.cost<=100):
         p.error("invalid hyperparameters")
     a.work.mkdir(parents=True,exist_ok=True)
     a.output.parent.mkdir(parents=True,exist_ok=True)
@@ -53,6 +52,6 @@ def main():
     with tempfile.TemporaryDirectory(dir=a.output.parent) as temp:
         candidate=Path(temp)/'model'
         subprocess.run([str(exe.resolve()),str(a.work/'lex'),str(a.work/'train'),str(a.work/'dev'),
-            str(candidate),str(a.cost),str(a.mode),str(a.epochs)],check=True)
+            str(candidate),str(a.cost),str(a.epochs)],check=True)
         os.replace(candidate,a.output)
 if __name__=='__main__': main()

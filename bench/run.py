@@ -1,60 +1,70 @@
-"""Native one-worker benchmarks. Timed regions contain no text I/O."""
+"""Tagged native performance after make build/speed && python3 bench/prepare.py.
+
+Use bench/race/run.py for comparisons with other analyzers.
+"""
 import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
-import statistics as stats
-import subprocess as sp
+from statistics import median
+import subprocess
 import sys
 
-p=argparse.ArgumentParser()
-p.add_argument("--cpu",type=int,default=min(os.sched_getaffinity(0)))
-p.add_argument("--target",type=int,default=1000000)
-p.add_argument("--rounds",type=int,default=7)
-p.add_argument("--variants",action="store_true")
-p.add_argument("--mecab",type=Path,help="UTF-8 MeCab dictionary; requires make build/compare")
-p.add_argument("--out",type=Path,default=Path("build/bench.json"))
-p.add_argument("--baseline",type=Path,help="fail on >20%% regression on comparable hardware")
-a=p.parse_args()
-os.sched_setaffinity(0,{a.cpu})
-c=Path("build/corpora")
-inputs=json.loads((c/"manifest.json").read_text())
-results={"cpu":a.cpu,"rounds":a.rounds,"target":a.target,"inputs":inputs,"runs":{}}
-def measure(k,mode,exe="speed",model="hayate",label=None,target=None):
-    path=Path("build")/(model+".hyd") if model else a.mecab
-    name=f"{k}/{label or mode}"
-    r=json.loads(sp.check_output(["build/"+exe,str(path),mode,str(c/(k+".txt")),
-                                  str(target or a.target),str(a.rounds)]))
-    samples=r["samples_MB_s"]
-    r["mad_MB_s"]=stats.median(abs(x-r["MB_s"]) for x in samples)
-    r.update(exe=exe,model=model or "mecab",mode=mode)
-    r["dict_bytes"]=path.stat().st_size if model else sum(f.stat().st_size for f in path.iterdir() if f.is_file())
-    print(name,round(r["MB_s"],3),"+/-",round(r["mad_MB_s"],3),file=sys.stderr,flush=True)
-    results["runs"][name]=r
-    a.out.write_text(json.dumps(results,indent=2)+"\n")
-    return r
-for k in ["mixed9","jobs","query","wikipedia","livedoor","long","dense","ascii_run",
-          "mixed","news","novel","oov","sns","spoken","tech"]:
-    if k not in inputs: continue
-    modes=["exact","fast","search","full"]
-    if k=="mixed9": modes+=["segment","point"]
-    if k in ("dense","ascii_run","long"): modes=["exact","fast"]
-    for mode in modes:
-        measure(k,mode,target=a.target if k in ("mixed9","livedoor","wikipedia","jobs","query") else min(a.target,300000))
-    if a.mecab and k in ("mixed9","livedoor","wikipedia","jobs","query"):
-        measure(k,"mecab",exe="compare",model=None)
-    if a.variants and k in ("mixed9","livedoor"):
-        for exe,model,label in [("speed","sorted","sorted"),("speed","all","unpruned"),
-                                ("merged","hayate","merged"),("linked","hayate","linked"),
-                                ("speed","mini","mini")]:
-            r=measure(k,"exact",exe,model,label)
-            if model!="mini" and r["tokens"]!=results["runs"][k+"/exact"]["tokens"]:
-                sys.exit("token count mismatch: "+label)
-if a.baseline:
-    ref=json.loads(a.baseline.read_text())
-    for k in ["mixed9/exact","mixed9/fast","jobs/search","query/search"]:
-        if inputs[k.split('/')[0]] != ref["inputs"][k.split('/')[0]]:
-            sys.exit("input changed")
-        if results["runs"][k]["MB_s"]<ref["runs"][k]["MB_s"]*0.8:
-            sys.exit("possible regression: "+k)
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def measure(name, target, rounds):
+    path = Path("build/corpora") / (name + ".txt")
+    row = json.loads(subprocess.check_output(["build/speed", "models", path,
+                                              str(target), str(rounds)]))
+    row["mad_MB_s"] = median(abs(x - row["MB_s"]) for x in row["samples_MB_s"])
+    print(name, round(row["MB_s"], 3), "+/-", round(row["mad_MB_s"], 3), file=sys.stderr)
+    return row
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--cpu", type=int, default=min(os.sched_getaffinity(0)))
+    p.add_argument("--target", type=int, default=1000000)
+    p.add_argument("--rounds", type=int, default=7)
+    p.add_argument("--out", type=Path, default=Path("build/bench.json"))
+    p.add_argument("--baseline", type=Path, help="check a previous report on comparable hardware")
+    p.add_argument("--limit", type=float, default=0.2, help="maximum relative slowdown")
+    args = p.parse_args()
+    if not 0 <= args.limit < 1 or not 1 <= args.rounds <= 101 or not 1 <= args.target <= 10**9:
+        p.error("invalid limit, rounds or target")
+    if args.baseline and args.out.resolve() == args.baseline.resolve():
+        p.error("output and baseline must be different files")
+    os.sched_setaffinity(0, {args.cpu})
+    directory = Path("build/corpora")
+    manifest = json.loads((directory / "manifest.json").read_text())
+    paths = {k: directory / (k + ".txt") for k in manifest if k not in ("wiki_html", "ldcc")}
+    inputs = {k: sha(path) for k, path in paths.items()}
+    if not inputs or any(inputs[k] != manifest[k] for k in inputs):
+        sys.exit("input changed, rerun bench/prepare.py")
+    models = {name: sha(Path("models") / name) for name in ("refine.bin", "tags.bin")}
+    result = dict(cpu=args.cpu, rounds=args.rounds, target=args.target,
+                  models=models, inputs=inputs, runs={})
+    if args.baseline:
+        ref = json.loads(args.baseline.read_text())
+        if any(ref.get(k) != v for k, v in result.items() if k != "runs"):
+            sys.exit("different inputs, models, CPU, target or rounds")
+    failed = []
+    for name in paths:
+        row = measure(name, args.target, args.rounds)
+        result["runs"][name] = row
+        if args.baseline:
+            old = ref["runs"][name]
+            if (row["MB_s"] < old["MB_s"] * (1 - args.limit) or
+                    any(row[k] != old[k] for k in ("tokens", "checksum"))):
+                failed.append(name)
+    args.out.write_text(json.dumps(result, indent=2) + "\n")
+    if failed:
+        sys.exit("check performance or output changes in " + ", ".join(failed))
+
+
+if __name__ == "__main__":
+    main()

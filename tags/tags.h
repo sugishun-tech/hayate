@@ -7,12 +7,6 @@ extern "C" {
 #endif
 
 typedef struct ht_model ht_model;
-enum { HT_HOT=16384, HT_EXTRA=2048 };
-typedef struct { char data[63]; uint8_t len; } ht_row;
-typedef struct { uint32_t base; ht_row rows[HT_HOT+HT_EXTRA]; } ht_rows;
-/* The caller supplies a zero-filled plan for learned, tagged CLI output. */
-void ht_prepare_rows(const ht_model *m,ht_rows *out);
-void hy_prepare_rows(const hy_model *m,ht_rows *out);
 ht_model *ht_load(const char *path);
 void ht_prefault(const ht_model *m);
 void ht_destroy(ht_model *m);
@@ -26,6 +20,7 @@ int ht_tag_variant(const ht_model *m,const char *utf8,hy_token *tokens,
                    size_t count,ht_alias alternate);
 /* Lexical evidence for the boundary pass. 0 absent, 1 dictionary,
    2 observed in training or covered by a shared stem decision tree. */
+const char *ht_base_pos(const ht_model *m,const char *s,size_t n);
 int ht_evidence(const ht_model *m,const char *surface,size_t n);
 int ht_get(const ht_model *m, uint32_t id, hy_features *out);
 const char *ht_subpos(const ht_model *m, uint32_t id);

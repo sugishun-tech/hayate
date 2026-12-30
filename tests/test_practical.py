@@ -1,21 +1,18 @@
-"""Mixed-script, indexing and glossary contracts of the practical mode."""
+"""Mixed-script, indexing and glossary contracts."""
 from pathlib import Path
 import subprocess as sp
 import tempfile
 import unittest
 import unicodedata
-from unittest.mock import patch
 
 import hayate
 from test_learned import line, run
-
-MODE = "practical"
 
 
 class Practical(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.a = hayate.Analyzer(mode=MODE)
+        cls.a = hayate.Analyzer()
 
     @classmethod
     def tearDownClass(cls):
@@ -54,8 +51,7 @@ class Practical(unittest.TestCase):
             self.assertEqual((r["pos"], r["lemma"], r["reading"]), ("名詞", "アルバイト", "あるばいと"))
         self.assertEqual(rows[-2]["reading"], "ゔぇぐが")
         self.assertEqual(rows[-1]["lemma"], "働く")
-        self.assertEqual(self.a.cost, 0)
-        self.assertEqual(run(MODE, text.encode()), line(rows).encode())
+        self.assertEqual(run(text.encode()), line(rows).encode())
         for narrow in ("ｶﾌｪｽﾀｯﾌの求人", "ﾃﾞｰﾀｽﾄｱの求人"):
             wide = unicodedata.normalize("NFKC", narrow)
             self.assertEqual([r["key"] for r in self.a.analyze(narrow)], self.a.wakati(wide))
@@ -72,17 +68,14 @@ class Practical(unittest.TestCase):
             self.assertEqual("".join(r["surface"] for r in rows), s)
             self.assertEqual("".join(r["key"] for r in rows), {"A\0Ｂ":"a\0b", "，":","}.get(s, s))
 
-    def test_default_override_and_stream(self):
+    def test_batch_and_stream(self):
         texts = ["東京のＣ＋＋求人", "", "ﾊﾟｰﾄで働いた。", "👩‍💻x\0y", "ＡＢＣ" * 400]
         raw = ("\n".join(texts)).encode()
-        expected = [self.a.analyze(t, MODE) for t in texts]
+        expected = [self.a.analyze(t) for t in texts]
         self.assertEqual(self.a.batch(texts, threads=3), expected)
         self.assertEqual(list(self.a.stream(raw[i:i+1] for i in range(len(raw)))), expected)
-        self.assertEqual(run(MODE, raw), "".join(map(line, expected)).encode())
-        self.assertNotIn("key", self.a.analyze("求人", mode="refine")[0])
+        self.assertEqual(run(raw), "".join(map(line, expected)).encode())
         self.assertIn("key", self.a.analyze("求人")[0])
-        with self.assertRaises(ValueError):
-            hayate.Analyzer(mode="other")
 
     def test_user_dictionary(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -94,7 +87,7 @@ class Practical(unittest.TestCase):
                 "Python\t蛇\t名詞\tへび\t*\t*\t0\n"
                 "アルバイト\tバイト\t名詞\tばいと\t*\t*\t0\n", encoding="utf8")
             sp.run(["tools/hayate-dict", "-o", user, source], check=True, capture_output=True)
-            with hayate.Analyzer(mode=MODE, user_dictionary=user) as a:
+            with hayate.Analyzer(user_dictionary=user) as a:
                 text = "求人検索エンジンでｱﾙﾊﾞｲﾄ Python3.12 https://host/Python"
                 rows = a.analyze(text)
                 self.assertEqual([r["surface"] for r in rows],
@@ -102,38 +95,20 @@ class Practical(unittest.TestCase):
                 self.assertEqual((rows[0]["lemma"], rows[0]["reading"], rows[0]["unknown"]),
                                  ("検索器", "きゅうじんけんさくえんじん", False))
                 self.assertEqual(rows[2]["lemma"], "バイト")
-                self.assertEqual(run(MODE, text.encode(), "-u", str(user)), line(rows).encode())
-                self.assertEqual(run(MODE, text.encode(), "-u", str(user), "-w"),
+                self.assertEqual(run(text.encode(), "-u", str(user)), line(rows).encode())
+                self.assertEqual(run(text.encode(), "-u", str(user), "-w"),
                                  (" ".join(a.wakati(text))+"\n").encode())
                 user.unlink()
                 self.assertEqual(a.batch([text] * 12, threads=4), [rows] * 12)
                 self.assertEqual(a.wakati("求人検索エンジン" * 150), ["求人検索エンジン"] * 150)
-                self.assertEqual(a.analyze(text, "refine"), self.a.analyze(text, "refine"))
-                self.assertEqual(a.analyze(text, "full"), self.a.analyze(text, "full"))
+                self.assertNotEqual(rows, self.a.analyze(text))
             with self.assertRaises(OSError):
                 hayate.Analyzer(user_dictionary=user)
-        with self.assertRaises(ValueError):
-            hayate.Analyzer(user_dictionary="build/hayate.hyd")
+            user.write_bytes(b"invalid dictionary")
+            with self.assertRaises(ValueError):
+                hayate.Analyzer(user_dictionary=user)
         with self.assertRaises(ValueError):
             hayate.Analyzer(user_dictionary="bad\0name")
-
-    def test_model_requirements(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            (root/"refine.bin").symlink_to(Path("models/refine.bin").resolve())
-            with hayate.Analyzer(models=root) as a:
-                self.assertEqual(a.wakati("猫", "refine"), ["猫"])
-                with self.assertRaises(ValueError):
-                    a.wakati("猫", MODE)
-                with self.assertRaises(ValueError):
-                    hayate.Analyzer(mode=MODE, models=root)
-                (root/"tags.bin").symlink_to(Path("models/tags.bin").resolve())
-                self.assertEqual(a.wakati("猫", MODE), ["猫"])
-            with hayate.Analyzer(mode=MODE, models=root) as a, patch.object(
-                    hayate, "_open_learned", side_effect=AssertionError):
-                self.assertIs(a._engines[MODE], a._engines["refine"])
-                self.assertEqual(a.wakati("Ｃ＋＋"), ["Ｃ＋＋"])
-                self.assertEqual(a.analyze("会社")[0]["pos"], "名詞")
 
 
 if __name__ == "__main__":
