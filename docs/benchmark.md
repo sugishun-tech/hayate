@@ -4,6 +4,8 @@
 
 [機能比較](comparison.md) ・ [データの用意](jagger.md) ・ [再現手順と採点規約](../bench/race/README.md) ・ [判定結果](../results/0.5.0/comparison.json)
 
+[同じ辞書と学習データで再学習した C 版の比較](../bench/factorial/README.md)も追加した。以下は従来の配布版の結果。
+
 ## KWDLC の評価用データ
 
 700文書、2,195文、65,028文字、35,869語。F1 はマイクロ平均を百分率で表示。速度は各 CLI の実時間から求めた7回の中央値で、単位は入力 MB/s。

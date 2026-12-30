@@ -1,0 +1,1088 @@
+{
+  "host": "Linux 6.18.64 x86_64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "logical_cpus": [
+    7,
+    8
+  ],
+  "cc": "cc (Debian 14.2.0-19) 14.2.0",
+  "cxx": "c++ (Debian 14.2.0-19) 14.2.0",
+  "python": "3.12.16",
+  "source": {
+    "mecab_0.996.orig.tar.gz": [
+      "https://deb.debian.org/debian/pool/main/m/mecab/mecab_0.996.orig.tar.gz",
+      "e073325783135b72e666145c781bb48fada583d5224fb2490fb6c1403ba69c59"
+    ],
+    "jagger-2026-12-03.tar.gz": [
+      "https://www.tkl.iis.u-tokyo.ac.jp/~ynaga/jagger/jagger-2026-12-03.tar.gz",
+      "ca0c0ad363e92074b993d4dd90aad19ecb20e42aaef0a5754e0357b56eb47298"
+    ],
+    "mecab-jumandic-7.0-20130310.tar.gz": [
+      "https://distfiles.macports.org/mecab/mecab-jumandic-7.0-20130310.tar.gz",
+      "eaf216758edee9a159bc3d02507007318686b9537943268c4565cc1f9ef07f15"
+    ]
+  },
+  "sha256": {
+    "hayate": "c2a98f4d2f26dd21d658e4111f90ab96f27c646d3204fd01adadc4533c0d32a9",
+    "clock": "2b91b92d868cad281898b2082c2f630d414af4c284e17a8df1c0bf6c729c4e35",
+    "train_jagger": "c892671c06cfad014a350f882577d76609edf863bc87e952278bd99e020169fe",
+    "jagger": "230ebe99417cffecc8da498c94fb4aef7a0c876b968113e86c3b217571967c57",
+    "mecab": "355ae5483d43cf1bff83ab4c38fc075f8b49e2323777016c318e37044b55f8c6",
+    "mecab-cost-train": "0938c065a9555e1c83c436bcced67253b7fb08d19fc735f307bd9212e021aded",
+    "mecab-dict-gen": "4fb155b333d7cd58d9fa4bab45d4bde00a52cc1033b251d6425b56b3575001ac",
+    "mecab-dict-index": "ff0f43ad6cd107b9acbb08769ccd01bb3388a7fe8c530673d9d1c5eadf802841",
+    "inputs.py": "0647f4207e9e293e77f97f8fe5abadaf2ea7198c324c83c65164f602fa679fd0",
+    "trainh.py": "cff570a064ef957dee4dbeba2a58d4ba033f686fa7977a726c660c204e926f98",
+    "fasttags.py": "fa24f590d41dbf639e48e4f5035effea0fa0dc6a34f5491f8278fb41895ef0a8",
+    "train.c": "568433c8ff9407d51669a29fd93a17c2005753c00ac7cd92c55eeac43796fb5e",
+    "lex.py": "46544c089c3e6fc3f65f77fbdb089c9298a1e61f0604da5a90447e5df6f096f9",
+    "train.py": "588cf5a61241511a046f6ba7dd1f1e3b8962c6fe8a4ed0070b2b3f12098c0b44",
+    "dicrc": "9ad16aff6800cc712c20089703003084171a586ada0b2421bac315754fcbc69e",
+    "feature.def": "2e38e3b118699784c9d83e86972729880ba367736ef72d00b824364d14223ddb",
+    "rewrite.def": "98a531508331e187fc62da64ab6988a19cd2d0bf712e13f4ae2d6d7f4e3dc805",
+    "unk.def": "ce02d0d06886bc50e92eab1dadc07ca86a4868c749daf47826a3203bc1203829",
+    "char.def": "d6be3b0d9f70309e9858f257ef3509f6bd792ab8ae51a7ed9421850510817597"
+  },
+  "corpora": {
+    "kwdlc": {
+      "subsets": {
+        "p1-s317": {
+          "sentences": 123,
+          "sha256": "bea0c9271064c4b66af91c69693deb14973ba7687f5e95053993a4dde27ac7c9"
+        },
+        "p5-s317": {
+          "sentences": 614,
+          "sha256": "9b4a51f9c20e18ebe94d444d425c9742285329af1c079a2a46b8c2d170ef9ce3"
+        },
+        "p10-s317": {
+          "sentences": 1227,
+          "sha256": "0aca0ef103b394143bc9a82e8a3b69298973de2df00b007c8f06aba2efcb9f1b"
+        },
+        "p25-s317": {
+          "sentences": 3068,
+          "sha256": "44d927f6364781efa67b73877ff99e1f5ede80123300f838fadb07f86a6e90c8"
+        },
+        "p50-s317": {
+          "sentences": 6136,
+          "sha256": "9dbc450e54efd3a13aad0a17691c14feb3df9e1c6f8cecf03599d10fffea0a77"
+        },
+        "p100-s317": {
+          "sentences": 12271,
+          "sha256": "44191a68b1f70f7a823d974c0d4c1d1cf913a894b60c085a45d17c4a5b6f65ba"
+        },
+        "p1-s318": {
+          "sentences": 123,
+          "sha256": "77946454b06cbcadfac972d266b653e2d1c2d1528adf6b98715a79d645b44868"
+        },
+        "p5-s318": {
+          "sentences": 614,
+          "sha256": "6129d7590c5b3210f556703a07ee154737bfcb41adc97f01c729f07da2d59e40"
+        },
+        "p10-s318": {
+          "sentences": 1227,
+          "sha256": "766e9ed4856067d936515e4b1715baf7580b556d4f1748643c11915c92b6b914"
+        },
+        "p25-s318": {
+          "sentences": 3068,
+          "sha256": "ed2a6b22bcff15bc4af45d7495bac42d2c7ee0cedd090718cf878cf8c93e06bc"
+        },
+        "p50-s318": {
+          "sentences": 6136,
+          "sha256": "66747c39d645a826ba86aaec3c45dfef1902b020e9901c6f54ccdaaa5e36f218"
+        },
+        "p100-s318": {
+          "sentences": 12271,
+          "sha256": "4967bba52228d22bcac82a7770eaaa029eeecbf94eb114f9e31de5b35d46a840"
+        },
+        "p1-s319": {
+          "sentences": 123,
+          "sha256": "3c4939ddf3203afd9d79dcd1188fe8170ffdad3f44e21317d8bad21c38f5e5de"
+        },
+        "p5-s319": {
+          "sentences": 614,
+          "sha256": "d97150dff6143294edf5277ea678295c9379b70ea5149444aa13ccb3f64b06f0"
+        },
+        "p10-s319": {
+          "sentences": 1227,
+          "sha256": "07b7390a6619cd0a964ee51c14f4f81938909a5087ddb7be7b8e74dd20510375"
+        },
+        "p25-s319": {
+          "sentences": 3068,
+          "sha256": "3e35374b3578fee863bc36bec6a2e2933e23617087dafb43fadf4967224c0cd8"
+        },
+        "p50-s319": {
+          "sentences": 6136,
+          "sha256": "11f93e91817ed4cdad6e815c60af1b2fb4dde44c64baae5d2f0957fc83a43df3"
+        },
+        "p100-s319": {
+          "sentences": 12271,
+          "sha256": "3e9739d99e0e1cf48171a841ede8d7377f4aecfcacd422f8c9cde080dcd85fb3"
+        },
+        "p1-s320": {
+          "sentences": 123,
+          "sha256": "bb25a5e6a89e5cfd1cca0ff31b9f95ad3f95f8f912b819969849e3bbe89b4f7c"
+        },
+        "p5-s320": {
+          "sentences": 614,
+          "sha256": "b328e0e6390a1fa993883498912c2620f18fbae1832fa9757f448f7648367c7d"
+        },
+        "p10-s320": {
+          "sentences": 1227,
+          "sha256": "f658728480153cb1e40203adcd21aba44af2cdf7fa2b898dc2fd45734e13b700"
+        },
+        "p25-s320": {
+          "sentences": 3068,
+          "sha256": "edc81890537f9e21d21ab5059236515ee2bd358e6134d85b95025f5cfb895810"
+        },
+        "p50-s320": {
+          "sentences": 6136,
+          "sha256": "5f57a4a6b0df696199557512fc7459f5fc61193fc9608161360630feb1113eb1"
+        },
+        "p100-s320": {
+          "sentences": 12271,
+          "sha256": "796a23b5e01d0a18931e18ab127a20a461c17560880cc130b4cbe4ce55878699"
+        },
+        "p1-s321": {
+          "sentences": 123,
+          "sha256": "396579964a1801fbf93d3f0a2a7df9cde412539715f582e4cd51d301e636330e"
+        },
+        "p5-s321": {
+          "sentences": 614,
+          "sha256": "2f16f3e7b0d5f45315f2355002bdde9f09d29617610d6bc8df2084940f45bc35"
+        },
+        "p10-s321": {
+          "sentences": 1227,
+          "sha256": "f4e8a10f518657e8d48ef11c2742bfa0623046b84173bc4635ccad9991ac9a77"
+        },
+        "p25-s321": {
+          "sentences": 3068,
+          "sha256": "97c360f052ab6af2af61e1429d455da64d0c19414d55e0ad242fe217cfb4286b"
+        },
+        "p50-s321": {
+          "sentences": 6136,
+          "sha256": "cc57f864291baef2914d1d81dbdeba0f82d13f8101fb9f1cc24ef01003ddb883"
+        },
+        "p100-s321": {
+          "sentences": 12271,
+          "sha256": "16842608a38a92cd40b0541395d8a34cf60d6488205cabbadc37d702e8f290e8"
+        }
+      },
+      "split": {
+        "corpus": "kwdlc",
+        "revision": "c6ae49d29eca4e1134c6676d682adf5ed6a25f5a",
+        "sources": {
+          "archive": {
+            "url": "https://codeload.github.com/ku-nlp/KWDLC/tar.gz/c6ae49d29eca4e1134c6676d682adf5ed6a25f5a",
+            "file": "KWDLC.tar.gz",
+            "sha256": "0aec50c1ae4e01258567cdd5edbc794e9885cd776603b05d7da5462dcda6b81f"
+          }
+        },
+        "splits": {
+          "train": {
+            "original": 12271,
+            "sentences": 12271,
+            "utf8_bytes": 1060331,
+            "documents": 3915,
+            "distinct": 12193,
+            "removed": {},
+            "tokens": 194489,
+            "sha256": {
+              "train.txt": "8315f434645ba7d60a0130720f7b259a07bc9b7ce357b015e4bca90192f7158f",
+              "train.jsonl": "d910c0953b6a255c34225366b323fcc97175eb111ed065e7445f769488f014a3",
+              "train.gold": "a95b9baf066131fc09ffd3a180dc2bb83e0738734710d3808a074e1797cf5d14",
+              "train.groups": "993a5ceffe6a5428f8de2dc885251ecd4286593b51ee025eb687f7e077488307"
+            }
+          },
+          "dev": {
+            "original": 1585,
+            "sentences": 1574,
+            "utf8_bytes": 129672,
+            "documents": 512,
+            "distinct": 1574,
+            "removed": {
+              "train": 7,
+              "duplicate": 4
+            },
+            "tokens": 22580,
+            "sha256": {
+              "dev.txt": "f2672c4dae077277bd08b3dfdf867f545e8d6e9c11dd72da8abf676ad992222d",
+              "dev.jsonl": "ab35050d6e13ebd30050ffd8efe15ad34fe4d94f68885e9120eab5b936ffb573",
+              "dev.gold": "1ea316a60e4c4267f2957c5c11924b76564d6ee81c2af58c30b9b08b4b68faca",
+              "dev.groups": "25a3c320b9d6cbe7659c7d174fe79a5e35f3f55f0739c92275379c9e3e81a8cb"
+            }
+          },
+          "test": {
+            "original": 2195,
+            "sentences": 2168,
+            "utf8_bytes": 194136,
+            "documents": 698,
+            "distinct": 2168,
+            "removed": {
+              "train": 20,
+              "duplicate": 7
+            },
+            "tokens": 35698,
+            "sha256": {
+              "test.txt": "209d94325e70be552585df28e01aab9e07ede504f2b0448b89fdb813d12e2073",
+              "test.jsonl": "c143924651b1834ecf0299cab380fe826981121b19f5a41f6105161c8775a761",
+              "test.gold": "bbbfd31cf281fa86ed90c66bcc5c1ea787b4c57ae2ed020943c7219904fa94db",
+              "test.groups": "1c840eeedeb25763abea02346c452fc91ba0d30a1226f78b5ee50cdf1736b860"
+            }
+          }
+        },
+        "lexicon": {
+          "source": "train",
+          "rows": 21168,
+          "surfaces": 19253,
+          "occurrences": 194391,
+          "excluded_occurrences": {
+            "surface_length": 98
+          },
+          "sha256": "bc2560dcee31cee60ea20507ff6b55028e55ab5a8586649cdc1d03e7d526ab9d"
+        }
+      }
+    },
+    "gsd": {
+      "subsets": {
+        "p1-s317": {
+          "sentences": 71,
+          "sha256": "fdf9863c17ae28ca9028f3a72063c417995ecdcb1381ca76362e114edbd160ea"
+        },
+        "p5-s317": {
+          "sentences": 353,
+          "sha256": "f23d82a5498a5331634d8ba0078b2a6c48e0a5a560c407c8fbdddc9c87ae6663"
+        },
+        "p10-s317": {
+          "sentences": 705,
+          "sha256": "0b90cfe9448cb645498b03765401d34f30ee244b066cb1fcd5cbc6a41f5996fa"
+        },
+        "p25-s317": {
+          "sentences": 1763,
+          "sha256": "88721779fa5152ed5c8feca7d7b84833b642833db56bb14d2d7080e8d92adfef"
+        },
+        "p50-s317": {
+          "sentences": 3525,
+          "sha256": "654cae8341a217c5d845dd5b67d26d292c80d3f06c01fcbf1a80c63d28b6c52f"
+        },
+        "p100-s317": {
+          "sentences": 7050,
+          "sha256": "c2098645cbad8f068594871e88df7957077e3e7b7d5b1dd013e3d5267cdbedae"
+        },
+        "p1-s318": {
+          "sentences": 71,
+          "sha256": "ff1be6144b16d17163f50041515e31e7908a77f05dd8c6ac096dcbf21f1c95db"
+        },
+        "p5-s318": {
+          "sentences": 353,
+          "sha256": "f1db178b694474d31083dc0ee014d66814322185016a92b767177c1a84817683"
+        },
+        "p10-s318": {
+          "sentences": 705,
+          "sha256": "cbfbdd1ef348054450af2bc8bc027958817e9b84cce3eea3db7bedf059d8c1c4"
+        },
+        "p25-s318": {
+          "sentences": 1763,
+          "sha256": "b8943c0e983ab3b8656f52195dc9266965831f9e58258a8824d86ec2c03e21e9"
+        },
+        "p50-s318": {
+          "sentences": 3525,
+          "sha256": "f667ef90329c33dfb053b05104916a30d895816fedd5d5c175d3a29f143ad038"
+        },
+        "p100-s318": {
+          "sentences": 7050,
+          "sha256": "3da0be2a9abf699b63ce711ade2886447d902cd6779370960a47ee58be7a80f8"
+        },
+        "p1-s319": {
+          "sentences": 71,
+          "sha256": "62bed69f02ce4236fee1db52c66354093669790eabfe016e08b2f3d75be21208"
+        },
+        "p5-s319": {
+          "sentences": 353,
+          "sha256": "dbbe2cef69e879a29ba1d13b54159689c4be746e417d46d0e69f776989cca4bf"
+        },
+        "p10-s319": {
+          "sentences": 705,
+          "sha256": "6277022e9f67a46f195ff41e205f0b9294ed768dd9fb8d7f0d7d69690304a09e"
+        },
+        "p25-s319": {
+          "sentences": 1763,
+          "sha256": "414a18d61b40303b0abb54ee5efe34bca000ea39f11445ffb6428d260adb5865"
+        },
+        "p50-s319": {
+          "sentences": 3525,
+          "sha256": "577fe49f81a1a24dabcaaa60a37f2cfe86449aa466c8ebe594b4cf0778aeec77"
+        },
+        "p100-s319": {
+          "sentences": 7050,
+          "sha256": "49e21bb2506412c4418e84a6153db65bea95b1a626ba2369e8a704505e1b0c00"
+        },
+        "p1-s320": {
+          "sentences": 71,
+          "sha256": "b5a8a8d75aa6f1d833c77dfef5924d17583619bc1e6aaede78ffb0c0cf7eb659"
+        },
+        "p5-s320": {
+          "sentences": 353,
+          "sha256": "3c4871377f29140171e2cf3e911010728bbced346827496f4f474657f33816cf"
+        },
+        "p10-s320": {
+          "sentences": 705,
+          "sha256": "92027424d42a395ff8edf789c034eafa338af32034822944013cdd82bdfd0186"
+        },
+        "p25-s320": {
+          "sentences": 1763,
+          "sha256": "d27a06d341e8b3a0b1dac33bbaf9fd52aa96b7073fce5b36fce16c393fb7431d"
+        },
+        "p50-s320": {
+          "sentences": 3525,
+          "sha256": "a46c20389e5d307044255dd7f4ca50f802eccb92b096c0523e6ca2c6bb74d65c"
+        },
+        "p100-s320": {
+          "sentences": 7050,
+          "sha256": "ec09f4d47d10ecc903cc225b638632286d41450d5aedb0a1202ef98df6ee30cd"
+        },
+        "p1-s321": {
+          "sentences": 71,
+          "sha256": "6dba4120e552aabb1f087a3d0373af33ab74eb9dd4065643d82284e3b2944610"
+        },
+        "p5-s321": {
+          "sentences": 353,
+          "sha256": "d8862f40a553a1907d1762394c6fd1f7156dfa5998a156ab3cc6bd77a60b3743"
+        },
+        "p10-s321": {
+          "sentences": 705,
+          "sha256": "303739142894f185dac0d18976b87166853c18ff1db769e8b28cd00efbd09e37"
+        },
+        "p25-s321": {
+          "sentences": 1763,
+          "sha256": "82629c26a091f422c0d09902f9a0d5a9d456676fb74ec2c66c91c8541fe2cf70"
+        },
+        "p50-s321": {
+          "sentences": 3525,
+          "sha256": "e9c0135d71b157d800734c156ccf5127e4014c2ddfc70b50ad820b9e43b20e5e"
+        },
+        "p100-s321": {
+          "sentences": 7050,
+          "sha256": "b0bcf0c6492cb0c32a1fd0fd54d04b838d6cc32ab7a843632b8e9a1cb7bf5a26"
+        }
+      },
+      "split": {
+        "corpus": "gsd",
+        "revision": "33e7310b58308e85fd2b33a2fc3ef3e434f821c7",
+        "sources": {
+          "train": {
+            "url": "https://raw.githubusercontent.com/UniversalDependencies/UD_Japanese-GSD/33e7310b58308e85fd2b33a2fc3ef3e434f821c7/ja_gsd-ud-train.conllu",
+            "file": "ja_gsd-ud-train.conllu",
+            "sha256": "99f67fd88257e7cfe81d81c4b8ee98aff85fc22bb525d907475a2856c8cfa9f3"
+          },
+          "dev": {
+            "url": "https://raw.githubusercontent.com/UniversalDependencies/UD_Japanese-GSD/33e7310b58308e85fd2b33a2fc3ef3e434f821c7/ja_gsd-ud-dev.conllu",
+            "file": "ja_gsd-ud-dev.conllu",
+            "sha256": "18d266e29336ef619787a928d89d20f2e64188be70d5b37829e3aadc5bb6b841"
+          },
+          "test": {
+            "url": "https://raw.githubusercontent.com/UniversalDependencies/UD_Japanese-GSD/33e7310b58308e85fd2b33a2fc3ef3e434f821c7/ja_gsd-ud-test.conllu",
+            "file": "ja_gsd-ud-test.conllu",
+            "sha256": "5f50ee6ed45c7ebda3787e593eaf5e9a225f25e53f6b4b32df778031862c843f"
+          }
+        },
+        "splits": {
+          "train": {
+            "original": 7050,
+            "sentences": 7050,
+            "utf8_bytes": 802576,
+            "documents": 7050,
+            "distinct": 7050,
+            "removed": {},
+            "tokens": 168333,
+            "sha256": {
+              "train.txt": "d531a421d2d569f0024dfbac285c6d101df547fa8d6a114dcfc9be8021d30590",
+              "train.jsonl": "3943bfcdae44cf20584d900b26537f2f558a4026dbfda4a5bc3210b5176a5429",
+              "train.gold": "d4202f4e129caa3bf1a537ac96244dbc2868a9a043b26945c681deb1584ef63c",
+              "train.groups": "260c6e459674186e1882376ce541a9ab58d263b17cc1b4c66ce361e80cd8797d"
+            }
+          },
+          "dev": {
+            "original": 507,
+            "sentences": 507,
+            "utf8_bytes": 58438,
+            "documents": 507,
+            "distinct": 507,
+            "removed": {},
+            "tokens": 12287,
+            "sha256": {
+              "dev.txt": "bb1bff4ff07680cf8bc117d86725596a61c86a0ede04da8f9fa204f5796a3ff0",
+              "dev.jsonl": "1868ed988c167c6423d1613f5deea21a161be726180df905b6969f54614a66f0",
+              "dev.gold": "0afe5b91dd6968ad3d990ed8b034dd0f09c657b72afaa92984d125cc39ebe17d",
+              "dev.groups": "cef7c39724d3b9751480bbff29c328029e7030973905814d6db476691586a682"
+            }
+          },
+          "test": {
+            "original": 543,
+            "sentences": 543,
+            "utf8_bytes": 62260,
+            "documents": 543,
+            "distinct": 543,
+            "removed": {},
+            "tokens": 13034,
+            "sha256": {
+              "test.txt": "ecc085aac12c61edadec0d10b4b26658aac920a2ccd03b6e65102d1605b194d3",
+              "test.jsonl": "b59a9f7f5fed72a8e786ccf973341ce64a227e7963842db3ed97111966de8af2",
+              "test.gold": "dbb7e477889709aeebc305702737c6bd6e65c4575267488a70af1a5bfd18e2a7",
+              "test.groups": "efc0f104a5809132390f669e68d222ead75ecf8ad3a0073a1b76c43501bd67f9"
+            }
+          }
+        },
+        "lexicon": {
+          "source": "train",
+          "rows": 22392,
+          "surfaces": 20089,
+          "occurrences": 167124,
+          "excluded_occurrences": {
+            "space_or_delimiter": 1110,
+            "surface_length": 99
+          },
+          "sha256": "dabcadb4f3b0dbf53fc44cac707ba863e8f81cc922e7ebc83f9e6972b0aec22c"
+        }
+      }
+    }
+  },
+  "dictionaries": {
+    "10000": "bcfb518158fb0946ace3ce7729f269b55e0f11cc299c71bce3cbac4df967be11",
+    "20000": "f7dc2b6636dfe679ba9039f69cbebf9f982bdfb2f0c546ab479362185336b5d0",
+    "50000": "bd2bb670f7798ac910d1e40b3e6d281beea6cc756d45271b67921241ff6ce62a",
+    "100000": "cbc2482b7661e0b7da4466afb66f92bc7fd94c62c216e034618bde7f729bf6e0",
+    "300000": "9441536c05acc885d3793be897e75a5952dbb3c419b9cce0c670efdb431d9fdc",
+    "700000": "33a1c896576328f1b88f1e32c9d0d94a3610552742531aabaf4e01334c6f1e18"
+  },
+  "train_coverage": {
+    "kwdlc": {
+      "10000": {
+        "tokens": 194489,
+        "known": 120347,
+        "pos4": 72103,
+        "lemma": 100530
+      },
+      "20000": {
+        "tokens": 194489,
+        "known": 138012,
+        "pos4": 87153,
+        "lemma": 115950
+      },
+      "50000": {
+        "tokens": 194489,
+        "known": 168631,
+        "pos4": 115212,
+        "lemma": 145167
+      },
+      "100000": {
+        "tokens": 194489,
+        "known": 179042,
+        "pos4": 124446,
+        "lemma": 154909
+      },
+      "300000": {
+        "tokens": 194489,
+        "known": 186852,
+        "pos4": 131646,
+        "lemma": 162286
+      },
+      "700000": {
+        "tokens": 194489,
+        "known": 191195,
+        "pos4": 134646,
+        "lemma": 166545
+      }
+    },
+    "gsd": {
+      "10000": {
+        "tokens": 168333,
+        "known": 104484,
+        "pos4": 24594,
+        "lemma": 64161
+      },
+      "20000": {
+        "tokens": 168333,
+        "known": 119365,
+        "pos4": 32767,
+        "lemma": 76784
+      },
+      "50000": {
+        "tokens": 168333,
+        "known": 145116,
+        "pos4": 47448,
+        "lemma": 99151
+      },
+      "100000": {
+        "tokens": 168333,
+        "known": 149651,
+        "pos4": 49907,
+        "lemma": 102364
+      },
+      "300000": {
+        "tokens": 168333,
+        "known": 153027,
+        "pos4": 52076,
+        "lemma": 104782
+      },
+      "700000": {
+        "tokens": 168333,
+        "known": 157963,
+        "pos4": 54695,
+        "lemma": 109162
+      }
+    }
+  },
+  "retrieval": {
+    "queries.txt": "9b08a32f5b18c16935901f048bd1f460504f60852e86b90e3cd2487fed836bdb",
+    "qrels.tsv": "a1fbb147decbaa618c70052a9523d3c0160ea2de6314a95148a5da04ab6ea116",
+    "docs.txt": "2d78bac168c1d84a5f091bd9bbb7e0b6f546ed16c819a3467fd087b2e2f6256e"
+  },
+  "tests": [
+    [
+      "kwdlc",
+      10000,
+      1,
+      317,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      1,
+      318,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      1,
+      319,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      1,
+      320,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      1,
+      321,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      5,
+      317,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      5,
+      318,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      5,
+      319,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      5,
+      320,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      5,
+      321,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      10,
+      317,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      10,
+      318,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      10,
+      319,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      10,
+      320,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      10,
+      321,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      25,
+      317,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      25,
+      318,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      25,
+      319,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      25,
+      320,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      25,
+      321,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      50,
+      317,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      50,
+      318,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      50,
+      319,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      50,
+      320,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      50,
+      321,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      100,
+      317,
+      true
+    ],
+    [
+      "kwdlc",
+      10000,
+      100,
+      318,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      100,
+      319,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      100,
+      320,
+      false
+    ],
+    [
+      "kwdlc",
+      10000,
+      100,
+      321,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      1,
+      317,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      1,
+      318,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      1,
+      319,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      1,
+      320,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      1,
+      321,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      5,
+      317,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      5,
+      318,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      5,
+      319,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      5,
+      320,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      5,
+      321,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      10,
+      317,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      10,
+      318,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      10,
+      319,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      10,
+      320,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      10,
+      321,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      25,
+      317,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      25,
+      318,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      25,
+      319,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      25,
+      320,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      25,
+      321,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      50,
+      317,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      50,
+      318,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      50,
+      319,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      50,
+      320,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      50,
+      321,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      100,
+      317,
+      true
+    ],
+    [
+      "gsd",
+      10000,
+      100,
+      318,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      100,
+      319,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      100,
+      320,
+      false
+    ],
+    [
+      "gsd",
+      10000,
+      100,
+      321,
+      false
+    ],
+    [
+      "kwdlc",
+      20000,
+      100,
+      317,
+      true
+    ],
+    [
+      "gsd",
+      20000,
+      100,
+      317,
+      true
+    ],
+    [
+      "kwdlc",
+      50000,
+      100,
+      317,
+      true
+    ],
+    [
+      "gsd",
+      50000,
+      100,
+      317,
+      true
+    ],
+    [
+      "kwdlc",
+      100000,
+      100,
+      317,
+      true
+    ],
+    [
+      "kwdlc",
+      100000,
+      100,
+      318,
+      true
+    ],
+    [
+      "kwdlc",
+      100000,
+      100,
+      319,
+      true
+    ],
+    [
+      "kwdlc",
+      100000,
+      100,
+      320,
+      true
+    ],
+    [
+      "kwdlc",
+      100000,
+      100,
+      321,
+      true
+    ],
+    [
+      "gsd",
+      100000,
+      100,
+      317,
+      true
+    ],
+    [
+      "gsd",
+      100000,
+      100,
+      318,
+      true
+    ],
+    [
+      "gsd",
+      100000,
+      100,
+      319,
+      true
+    ],
+    [
+      "gsd",
+      100000,
+      100,
+      320,
+      true
+    ],
+    [
+      "gsd",
+      100000,
+      100,
+      321,
+      true
+    ],
+    [
+      "kwdlc",
+      300000,
+      100,
+      317,
+      true
+    ],
+    [
+      "gsd",
+      300000,
+      100,
+      317,
+      true
+    ],
+    [
+      "kwdlc",
+      700000,
+      100,
+      317,
+      true
+    ],
+    [
+      "gsd",
+      700000,
+      100,
+      317,
+      true
+    ]
+  ]
+}
