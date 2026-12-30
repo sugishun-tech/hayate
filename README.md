@@ -19,4 +19,4 @@ with Analyzer() as a:
 PY
 ```
 
-[利用ガイド](docs/usage.md) ・ [解析器の比較](docs/comparison.md) ・ [精度と速度](docs/benchmark.md)
+[利用ガイド](docs/usage.md) ・ [辞書・学習・Java 版への移植](docs/customization.md) ・ [解析器の比較](docs/comparison.md) ・ [精度と速度](docs/benchmark.md)

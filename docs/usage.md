@@ -2,7 +2,7 @@
 
 1行を1文として UTF-8 の日本語を解析する。分かち書きと通常出力は共通の境界判定を使う。分かち書きでは判定後のタグ推定と属性の整形を省く。
 
-[解析器の機能比較](comparison.md) ・ [精度と速度](benchmark.md) ・ [計測手順](../bench/race/README.md) ・ [外部データと配布条件](../NOTICE.md)
+[カスタマイズと自作モデルの配布](customization.md) ・ [解析器の機能比較](comparison.md) ・ [精度と速度](benchmark.md) ・ [計測手順](../bench/race/README.md) ・ [外部データと配布条件](../NOTICE.md)
 
 ## 0.4.0 からの移行
 
