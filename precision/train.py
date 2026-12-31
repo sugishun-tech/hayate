@@ -11,7 +11,7 @@ import tempfile
 from lex import compile_lex
 
 def write_data(path,out):
-    with open(path,encoding='utf8') as f,open(out,'wb') as g:
+    with open(path,encoding='utf-8-sig') as f,open(out,'wb') as g:
         sent=[]
         for line in f:
             line=line.rstrip('\n')

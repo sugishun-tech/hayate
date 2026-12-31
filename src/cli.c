@@ -110,12 +110,17 @@ static int run(const hy_model *m,int wakati) {
     return r;
 }
 static int usage(int status) {
-    fprintf(status?stderr:stdout,"hayate 0.5.0\n"
+    fprintf(status?stderr:stdout,"hayate " HY_VERSION "\n"
         "Usage: hayate [-M models] [-u user.hyd] [-w] < input.txt\n"
+        "       hayate --version\n"
         "One UTF-8 document per line. -w prints surfaces only.\n");
     return status;
 }
 int main(int argc,char **argv) {
+    if (argc==2 && !strcmp(argv[1],"--version")) {
+        puts("hayate " HY_VERSION);
+        return 0;
+    }
     const char *models=getenv("HAYATE_MODELS"),*user=NULL;
     int opt, wakati=0;
     while ((opt=getopt(argc,argv,"hwM:u:"))!=-1) {

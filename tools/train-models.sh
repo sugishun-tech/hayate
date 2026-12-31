@@ -9,4 +9,4 @@ mkdir -p "$W"
 sha256sum "$D/dict" "$D/train.JAG" "$D/dev.JAG"
 python3 precision/train.py "$D" --work "$W/refine" -o "$W/refine.bin"
 python3 tags/train.py "$D/dict" "$D/train.JAG" "$W/tags.bin"
-sha256sum "$W/refine.bin" "$W/tags.bin"
+(cd "$W" && sha256sum refine.bin tags.bin > SHA256SUMS && sha256sum -c SHA256SUMS)

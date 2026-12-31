@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline compiler for JUMAN entries plus local context decisions."""
 import argparse
+import math
 from collections import Counter, defaultdict
 import os
 from pathlib import Path
@@ -13,7 +14,7 @@ def trace(*msg):
 
 def corpus(path):
     tokens = []
-    with path.open(encoding="utf-8") as f:
+    with path.open(encoding="utf-8-sig") as f:
         for row in f:
             if row.rstrip() == "EOS":
                 if tokens:
@@ -53,7 +54,7 @@ def normalize_yomi(word,reading):
 def read_dictionary(path):
     best = {}
     stems = {}
-    with path.open(encoding="utf-8") as f:
+    with path.open(encoding="utf-8-sig") as f:
         for row in f:
             word, _, _, cost, p, sub, ct, cf, lemma, yomi, _ = row.rstrip("\n").split(",", 10)
             if not word or "\0" in row:
@@ -292,4 +293,9 @@ if __name__=='__main__':
     ap.add_argument('out',type=Path)
     ap.add_argument('--depth',type=int,default=16)
     ap.add_argument('--gain',type=float,default=0.9)
-    compile_model(ap.parse_args())
+    args=ap.parse_args()
+    if args.depth < 0:
+        ap.error("--depth must be non-negative")
+    if not math.isfinite(args.gain) or args.gain < 0:
+        ap.error("--gain must be finite and non-negative")
+    compile_model(args)

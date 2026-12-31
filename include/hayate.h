@@ -10,6 +10,7 @@ typedef struct hy_model hy_model;      /* immutable, shared */
 typedef struct hy_worker hy_worker;    /* private per concurrent caller */
 /* Changed call signatures use distinct link names so stale clients fail
    at link/load time instead of passing incompatible arguments. */
+#define HY_VERSION "0.5.1"
 #define HY_ABI_VERSION 5
 #define hy_open hy_open_v5
 #define hy_analyze hy_analyze_v5

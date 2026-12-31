@@ -27,6 +27,7 @@ class Practical(unittest.TestCase):
             "20 kg と 2.5 cm 、 3D と 5G 、 5 g",
             "計算 1 + 2 = 3 、 A / B 。",
             "開発 👩🏽‍💻 🇯🇵 ❤️ と 音楽 🎼",
+            "ID 1️⃣ 2️⃣ 、 42 3⃣ 、 C #️⃣ 、 https://example.jp/ *️⃣",
             "求人 は https://example.jp/a?q=SQL&x=1 。",
             "連絡 は jobs+web@example.co.jp へ 。",
             "https://example.com/a(1) （ 詳細 ）",
@@ -76,6 +77,29 @@ class Practical(unittest.TestCase):
         self.assertEqual(list(self.a.stream(raw[i:i+1] for i in range(len(raw)))), expected)
         self.assertEqual(run(raw), "".join(map(line, expected)).encode())
         self.assertIn("key", self.a.analyze("求人")[0])
+
+    def test_dictionary_spelling(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tsv, hyd = (Path(folder)/f for f in ("kana.tsv", "kana.hyd"))
+            tsv.write_text(
+                "ｱﾙﾊﾞｲﾄ\t先頭\t名詞\tヨミ\t*\t*\t-20\n"
+                "アルハ\u3099イト\t同額\t名詞\tヨミ\t*\t*\t-20\n"
+                "アルバイト\t高額\t名詞\tヨミ\t*\t*\t+1\n"
+                "ハ\u309aン\t*\t名詞\t指定\t*\t*\t0\n"
+                "Ａ\t全角\t名詞\t*\t*\t*\t0\n"
+                "A\t半角\t名詞\t*\t*\t*\t0\n"
+                "#求人\tタグ\t名詞\t*\t*\t*\t-1\n", encoding="utf-8-sig")
+            text = "アルバイト ｱﾙﾊﾞｲﾄ アルハ\u3099イト パン ﾊﾟﾝ Ａ A #求人"
+            for options in ([], ["--keep-all", "--sorted"]):
+                sp.run(["tools/hayate-dict", *options, "-o", hyd, tsv],
+                       check=True, capture_output=True)
+                with hayate.Analyzer(user_dictionary=hyd) as a:
+                    rows = a.analyze(text)
+                    self.assertEqual([r["lemma"] for r in rows],
+                                     ["先頭"]*3 + ["パン", "ﾊﾟﾝ", "全角", "半角", "タグ"])
+                    self.assertEqual([r["reading"] for r in rows[3:5]], ["指定", "指定"])
+                    self.assertEqual(a.wakati(text), text.split())
+                    self.assertEqual(run(text.encode(), "-u", str(hyd)), line(rows).encode())
 
     def test_user_dictionary(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -253,8 +253,10 @@ static inline uint32_t first(const UserDict *m,uint32_t c) {
     return c<65536 ? m->root[c] : child(m,0,c);
 }
 static inline bool white(uint32_t c) {
-    return c==32 || (c>=9 && c<=13) || c==0x3000 || c==0xa0 ||
-           (c>=0x2000 && c<=0x200a) || c==0x2028 || c==0x2029;
+    /* Unicode White_Space. U+3000 is the only one on the triples path. */
+    return c==32 || (c>=9 && c<=13) || c==0x85 || c==0xa0 || c==0x1680 ||
+           (c>=0x2000 && c<=0x200a) || c==0x2028 || c==0x2029 ||
+           c==0x202f || c==0x205f || c==0x3000;
 }
 /* Longest leftmost user spelling. Never cut inside a protected identifier,
    URL or grapheme. Use the cheapest entry to resolve duplicate spellings. */

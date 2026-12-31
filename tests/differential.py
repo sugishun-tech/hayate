@@ -49,7 +49,8 @@ def errors(tmp):
         assert a.wakati('𠮷野テスト')==['𠮷野テスト']
         assert a.analyze('𠮷野テスト')[0]["reading"]=="ヨシノテスト"
     raw=model.read_bytes()
-    for bad in ["bad","a b\tx\ty\tz\t*\t*\t5","a\tx\ty\tz\t*\t*\t-1000001","\0\tx\ty\tz\t*\t*\t0"]:
+    for bad in ["a\tx\ty\tz\t*\t*\t1_000", "a\t \ty\tz\t*\t*\t0",
+                "bad","a b\tx\ty\tz\t*\t*\t5","a\tx\ty\tz\t*\t*\t-1000001","\0\tx\ty\tz\t*\t*\t0"]:
         t.write_text(bad)
         compile_dict(t,model,fail=True)
         assert model.read_bytes()==raw

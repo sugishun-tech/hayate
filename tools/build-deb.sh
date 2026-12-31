@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-version=0.5.0
+version=$(sed -n 's/^#define HY_VERSION "\([0-9.]*\)"$/\1/p' include/hayate.h)
+test -n "$version"
 arch=$(dpkg --print-architecture)
 multi=$(dpkg-architecture -qDEB_HOST_MULTIARCH)
 stage=$(mktemp -d build/deb.XXXXXX)

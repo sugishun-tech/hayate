@@ -4,27 +4,45 @@ import argparse
 import array
 import itertools
 import os
+import re
 import struct
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 # Retain the reserved templates and a one-cell unused matrix for compatibility
 # with standalone HAYATE02 user lexicons. Analysis never consults their costs.
 CATEGORIES = 11
 
+# The runtime looks up *folded* code points. Normalizing the whole string
+# would also change Latin width, compatibility symbols and non-kana accents.
+WIDE = {i: unicodedata.normalize("NFKC", chr(i)) for i in range(0xff61, 0xffa0)}
+
+def spelling(word):
+    out = []
+    for c in word.translate(WIDE):
+        if c in "\u3099\u309a" and out and "ぁ" <= out[-1] <= "ヾ":
+            pair = unicodedata.normalize("NFC", out[-1] + c)
+            if len(pair) == 1:
+                out[-1] = pair
+                continue
+        out.append(c)
+    return "".join(out)
+
 def rows(paths):
     for path in paths:
-        with open(path,encoding='utf8') as f:
+        with open(path,encoding='utf-8-sig') as f:
             for no, line in enumerate(f,1):
                 if not line.strip() or line.startswith('# ' ) or line.strip()=='#': continue
                 cols = line.rstrip('\r\n').split('\t')
                 try:
                     s,base,pos,reading,ct,cf,cost = cols
-                    if (not all(cols) or any(c.isspace() for c in s) or '\0' in line
-                            or len(s)>128 or abs(int(cost))>1000000):
+                    if (not all(v.strip() for v in cols) or any(c.isspace() for c in s) or '\0' in line
+                            or len(s)>128 or not re.fullmatch(r'[+-]?\d+', cost)
+                            or abs(int(cost))>1000000):
                         raise ValueError('invalid value')
-                    yield s,(int(cost),(base,pos,reading,ct,cf))
+                    yield spelling(s),(int(cost),(base,pos,reading,ct,cf))
                 except ValueError as e:
                     raise ValueError(f'{path}:{no}: {e}') from None
 

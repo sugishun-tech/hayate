@@ -10,7 +10,8 @@ from hayate import Analyzer
 
 HERE = Path(__file__).resolve().parent
 MODELS = HERE.parent / "models"
-SPACES = " \t\n\r\u3000\u00a0\u2001\u2028"
+SPACES = (" \t\n\v\f\r\x85\xa0\u1680" + "".join(map(chr, range(0x2000, 0x200b))) +
+          "\u2028\u2029\u202f\u205f\u3000")
 FIELDS = {"start", "end", "surface", "pos", "lemma", "reading", "ctype", "cform", "unknown", "key"}
 
 
@@ -99,6 +100,15 @@ class TestAnalyzer(unittest.TestCase):
                 fn(arg, mode="practical")
             with self.assertRaises(TypeError):
                 fn(arg, "practical")
+
+    def test_whitespace(self):
+        for space in SPACES:
+            with self.subTest(code=hex(ord(space))):
+                text = "猫" + space + "犬"
+                rows = self.a.analyze(text)
+                self.assertEqual([r["surface"] for r in rows], ["猫", "犬"])
+                self.assertEqual(rows[1]["start"], len(("猫" + space).encode()))
+                self.assertEqual(self.a.wakati(text), ["猫", "犬"])
 
     def test_search(self):
         rows = self.a.analyze("ｐＹＴＨＯＮ３ C++ １２３")

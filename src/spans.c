@@ -178,6 +178,12 @@ static bool mark(uint32_t c) {
            (c>=0xfe00 && c<=0xfe0f) || (c>=0xe0100 && c<=0xe01ef) ||
            (c>=0x1f3fb && c<=0x1f3ff);
 }
+static size_t keycap(Text s,size_t i) {
+    uint32_t c=at(s,i);
+    if (!digit(c) && c!='#' && c!='*') return i;
+    size_t k=i+1+(at(s,i+1)==0xfe0f);
+    return at(s,k)==0x20e3 ? k+1 : i;
+}
 static size_t span(Text s,size_t i) {
     uint32_t c=at(s,i);
     if (flag(c)) return i+1+flag(at(s,i+1));
@@ -189,10 +195,8 @@ static size_t span(Text s,size_t i) {
             j+=2;
         }
     }
-    if (digit(c) || c=='#' || c=='*') {
-        size_t k=i+1+(at(s,i+1)==0xfe0f);
-        if (at(s,k)==0x20e3) return k+1;
-    }
+    size_t k=keycap(s,i);
+    if (k!=i) return k;
     if (latin(c) || digit(c) || c=='_') return word(s,i);
     if (c=='#' || c=='@') return social(s,i);
     if (c=='.' && at(s,i+1)=='n' && at(s,i+2)=='e' && at(s,i+3)=='t')
@@ -213,6 +217,10 @@ void hy_protect_spans(const uint32_t *cp,size_t n,uint8_t *cut) {
             i++;
             continue;
         }
+        /* An identifier, number or URL can consume the base of a
+           following keycap. Leave it for the next complete span. */
+        if (end>i+1 && end<n && (cp[end]==0xfe0f || cp[end]==0x20e3) &&
+            keycap(s,end-1)!=end-1) end--;
         while (end<n && mark(cp[end])) end++;
         if (i) cut[i-1]=1;
         memset(cut+i,HY_LOCKED,end-i-1);

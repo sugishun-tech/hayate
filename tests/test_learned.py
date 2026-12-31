@@ -1,6 +1,8 @@
 """Check API parity, buffered CLI I/O and model requirements."""
 from pathlib import Path
+import struct
 import subprocess as sp
+import sys
 import tempfile
 import unittest
 from hayate import Analyzer
@@ -44,6 +46,36 @@ class CLI(unittest.TestCase):
         for args in (("-m", "practical"), ("--mode", "full"), ("-d", "model.hyd")):
             with self.assertRaises(sp.CalledProcessError):
                 run(b"x", *args)
+
+    def test_training_bom_and_options(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lex, train, output = (root/f for f in ("dict", "train.JAG", "tags.bin"))
+            lex.write_text("犬,0,0,0,名詞,普通名詞,*,*,犬,いぬ,*\n", encoding="utf-8-sig")
+            train.write_text("犬\t名詞,普通名詞,*,*,仔犬,こいぬ\n"*2 + "EOS\n", encoding="utf-8-sig")
+            (root/"dev.JAG").write_bytes(train.read_bytes())
+            work = root/"work"
+            sp.run([sys.executable, "precision/train.py", root, "--work", work,
+                    "-o", root/"refine.bin", "--epochs=1"], check=True, capture_output=True)
+            # A BOM must not be a third code point in either training split.
+            for split in ("train", "dev"):
+                self.assertEqual((work/split).read_bytes(), struct.pack("<III2B", 2, ord("犬"), ord("犬"), 1, 1))
+            # The lexicon must also have the same trie as the BOM-free CSV.
+            clean = root/"plain"
+            clean.write_bytes(lex.read_bytes()[3:])
+            sp.run([sys.executable, "precision/lex.py", clean, root/"lex"], check=True, capture_output=True)
+            self.assertEqual((root/"lex").read_bytes(), (work/"lex").read_bytes())
+            command = [sys.executable, "tags/train.py", lex, train, output]
+            sp.run([*command, "--depth=0", "--gain=0"], check=True, capture_output=True)
+            model = output.read_bytes()
+            with Analyzer(models=root) as a:
+                self.assertEqual(a.analyze("犬")[0]["lemma"], "仔犬")
+            for opt in ("--depth=-1", "--gain=nan", "--gain=inf", "--gain=-0.1"):
+                with self.subTest(option=opt):
+                    result = sp.run([*command, opt], capture_output=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn(opt.split("=")[0].encode(), result.stderr)
+                    self.assertEqual(output.read_bytes(), model)
 
     def test_large_input(self):
         text = "猫が東京で働いた。"*3600

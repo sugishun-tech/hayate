@@ -17,7 +17,7 @@ def classify(row):
 
 def compile_lex(src,dest):
     words={}
-    with open(src,encoding='utf8') as f:
+    with open(src,encoding='utf-8-sig') as f:
         for row in csv.reader(f):
             if len(row)<10 or not 1<=len(row[0])<=8 or row[0].isspace() or max(row[0])>'\uffff': continue
             pos=classify(row)

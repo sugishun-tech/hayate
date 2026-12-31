@@ -1,6 +1,6 @@
 # Hayate のカスタマイズと自作モデルの配布
 
-C 版 0.5.0。通常の利用には同梱モデルが使える。以下は Linux 64 bit リトルエンディアン、C17、GNU make、Python 3.9 以上を想定する。コマンドは C 版のリポジトリ直下から同じシェルで実行する。Java 版への移植には別途 JDK 21 と Python 3.10 以上を使う。
+[ビルド](../README.md)後、C 版のリポジトリ直下から同じシェルでコマンドを実行する。辞書の作成と学習は Python 3.9 以上と標準ライブラリで行える。
 
 ## どこを変更するか
 
@@ -36,17 +36,19 @@ printf '%s\n' '夜勤専従スタッフを募集' | build/hayate -M models -u bu
 
 | 列 | 値の例 | 指定方法 |
 |---|---|---|
-| 1 表層 | 働いた | 入力に現れる形。空白なし、1〜128文字 |
-| 2 原形 | 働く | 名詞なら通常は表層と同じ |
+| 1 表層 | 働いた | 正規化前に空白なし、1〜128コードポイント |
+| 2 原形 | 働く | `*` なら入力時の表層を使う |
 | 3 品詞 | 動詞 | 大分類。追加辞書には細分類欄がない |
 | 4 読み | ハタライタ | 表層の読み。未知なら `*` |
 | 5 活用型 | 子音動詞カ行 | 活用しない語は `*` |
 | 6 活用形 | タ形 | 活用しない語は `*` |
 | 7 コスト | -5000 | −1,000,000〜1,000,000 の整数 |
 
-空欄、NUL は不可。空行と `# ` で始まる行、単独の `#` は読み飛ばす。表層のカナは全角・濁点合成済みにそろえる。英数字の幅・大小違いは必要な形を個別登録する。
+各ファイル先頭の UTF-8 BOM は無視する。空欄、空白だけの列、NUL は不可。コストは区切り記号なしで指定する。空行と `#` の直後に半角空白がある行、単独の `#` を読み飛ばす。`#求人` は見出しにできる。
 
-左から最長一致。同じ表層では低コスト、同額なら先に読んだ行が優先される。コストを下げても短い語が長い語に優先するわけではない。URL などの保護区間の内側には切れ目を入れられない。登録語に複数の分割を指定する欄はない。削除は元の TSV から該当行を除いて再コンパイルし、別名で開き直す。登録をやめても基礎辞書の候補は残る。
+照合時は半角カナを全角にし、合成可能な濁点・半濁点をまとめる。たとえば `ﾊﾟﾝ` と `パン` は同じ見出しになる。出力の表層と位置は原文を保つ。英数字は文字幅と大小を区別する。
+
+左から最長一致。同じ正規化済み見出しでは低コスト、同額なら先に読んだ行が優先される。コストを下げても短い語が長い語に優先するわけではない。URL などの保護区間の内側には切れ目を入れられない。登録語に複数の分割を指定する欄はない。削除は元の TSV から該当行を除いて再コンパイルし、別名で開き直す。登録をやめても基礎辞書の候補は残る。
 
 ### 語彙をまとめて作る
 
@@ -143,7 +145,7 @@ cmp models/tags.bin "$M/tags.bin"
 
 ### train.JAG、dev.JAG、test.JAG
 
-1行1語。表層の直後だけタブ、以降は品詞、細分類、活用型、活用形、原形、読みをカンマ区切りで書く。単独の `EOS` で文を閉じる。UTF-8、空行なし、空属性は `*`。読みはひらがなに統一しておく。
+1行1語。表層の直後だけタブ、以降は品詞、細分類、活用型、活用形、原形、読みをカンマ区切りで書く。単独の `EOS` で文を閉じる。UTF-8（`dict` と各 JAG ファイルの先頭 BOM は無視）、空行なし、空属性は `*`。読みはひらがなに統一しておく。
 
 ```text
 夜勤	名詞,普通名詞,*,*,夜勤,やきん
@@ -176,8 +178,8 @@ python3 -B tags/train.py "$D/dict" "$D/train.JAG" "$M/tags.bin" --depth 16 --gai
 | `--cost` | 0.18 | 境界学習時の誤りへの重み。0.00001〜100。大きいほど正則化が相対的に弱まる。辞書の単語コストとは別 |
 | `--epochs` | 20 | train の反復数。1〜500。保存されるのは最終回の量子化モデル |
 | `--work` | build/precision | 境界学習の作業先。辞書、train、dev の中間データが残る。並行実験では別々にする |
-| `--depth` | 16 | 語別のタグ決定木の深さ上限。0で木を使わずに比較できる。語幹の共有木には別の深さ制限がある |
-| `--gain` | 0.9 | タグの分岐に必要な不純度の減少量。大きいほど分岐が減る傾向がある |
+| `--depth` | 16 | 語別のタグ決定木の深さ上限。0以上の整数。0で木を使わずに比較できる。語幹の共有木には別の深さ制限がある |
+| `--gain` | 0.9 | タグの分岐に必要な不純度の減少量。0以上の有限値。大きいほど分岐が減る傾向がある |
 
 例えば cost を 0.018、0.18、1.8 で比べ、ほかの設定と辞書を固定する。候補ごとに M を変え、入力のハッシュ、コミット、オプション、結果を保存する。タグだけを再学習する場合も、対応する `refine.bin` を出力先にそろえる。分割結果が変わっていないかも確認する。学習中間ファイルは配布物に入れない。
 
@@ -229,7 +231,7 @@ PY
 
 ### モデルの切り替え
 
-CLI は `-M`、環境変数 `HAYATE_MODELS`、既定パスの順。ビルド直後はカレントディレクトリの `models`、Debian 版では `/usr/share/hayate/models` が既定。どの場合もディレクトリを指定する。
+モデルのディレクトリを CLI の `-M`、Python の `models=`、C の `hy_open` に指定する。[既定のパスと API](usage.md)も参照。
 
 ```sh
 HAYATE_MODELS="$M" build/hayate -w < "$D/input.txt"
@@ -243,10 +245,6 @@ with Analyzer(models=sys.argv[1], user_dictionary="build/jobs.hyd") as a:
     print(a.batch(["夜勤を探す", "求人検索を探した"], threads=2))
 PY
 ```
-
-- Python は `models=`、`user_dictionary=` にパスを渡す。共有ライブラリの切り替えは import 前に `HAYATE_LIB` を設定する。`batch` は1〜256スレッド、`stream` は LF 区切り。表層を保持しながら検索用の `key` だけ加工すれば原文位置は維持できる。
-- C は [公開ヘッダー](../include/hayate.h)と[サンプル](../examples/cli.c)を参照。例えば `hy_open("build/jobs-model/refine.bin", "build/jobs-model/tags.bin", "build/jobs.hyd", &m)`。追加辞書なしは第3引数を NULL にする。戻り値が0なら `hy_prefault(m)` で先読みし、スレッドごとに `hy_new(m)` でワーカーを作る。語列は次回の解析前にコピーする。全ワーカーを `hy_free` してから `hy_close`。一括処理は `hy_batch`、逐次入力は `hy_stream_new` と `hy_feed` を使う。
-- 0.5.0 の CLI には旧版のモード指定や IPADIC の差し替えオプションはない。通常出力と `-w` は同じ境界を使う。UTF-8 のバイト位置、未知語、正規化の詳細は[利用ガイド](usage.md)を参照。
 
 ### 設定で足りない場合
 
@@ -269,120 +267,24 @@ C の最適化設定は `CC`、`CFLAGS`、`CPPFLAGS`、`LDFLAGS` で変えられ
 
 ## Java 版への移植
 
-対象は [elasticsearch-analysis-hayate 0.2.0](https://github.com/sugishun-tech/elasticsearch-analysis-hayate/tree/52b850cb6d5d2c6eb6da575b82610a23dea22609)。C の学習結果をそのまま JAR に格納する。形式は境界が HPLEX002、タグが HTAG0001。C のコード変更、保護規則、追加辞書、検索フィルターはこの2ファイルに含まれない。バイナリの配置や素性の意味を変更した場合は Java の Boundary、Tags、Engine 等も合わせる。品詞名を追加したら PosTags の変換と品詞フィルターを確認する。
+[Elasticsearch プラグイン](https://github.com/sugishun-tech/elasticsearch-analysis-hayate) 0.3.0 以降は `make fit` の出力をそのまま取り込める。必要なファイルは `refine.bin`（HPLEX002）、`tags.bin`（HTAG0001）、`SHA256SUMS`。Java のソースや配布モデルを書き換える必要はない。
 
-### 1. 作業先を分ける
-
-```sh
-D="$PWD/build/jobs-data"
-M="$PWD/build/retrained"
-J=$(mktemp -d)
-git clone https://github.com/sugishun-tech/elasticsearch-analysis-hayate.git "$J"
-git -C "$J" checkout --detach 52b850cb6d5d2c6eb6da575b82610a23dea22609
-printf '%s\n' "$J"
-```
-
-M は使いたいモデルの絶対パスに変える。上では最小例の `make fit` の結果を使う。D/input.txt は1行1文の UTF-8 原文。正解タグ付きの JAG ファイルとは別に用意する。初回ビルドで Maven Central の依存 JAR を取得する。
-
-### 2. サイズと SHA-256 を更新してビルドする
-
-ビルド時は `models/SHA256SUMS`、実行時は [Engine.java](https://github.com/sugishun-tech/elasticsearch-analysis-hayate/blob/52b850cb6d5d2c6eb6da575b82610a23dea22609/src/main/java/tech/sugishun/hayate/Engine.java) のバイト数と SHA-256 を照合する。両方とも更新する。下のコードはモデルごとに該当する記述が1箇所だけあるときに更新する。検査を無効にしない。
-
-比較ツールは `HAYATE_MODELS` を解除し、指定ディレクトリの `build/hayate` をそこで起動する。比較専用の CREF に CLI と自作モデルを置き、配布モデルと比較してしまうのを防ぐ。
+[最小例](#最小の自作モデル)を実行し、隣に Java 版を用意する。JDK 21 と Python 3.10 以上を使う。初回は Maven Central から依存 JAR を取得する。
 
 ```sh
-set -eu
-CREF=$(mktemp -d)
-mkdir "$CREF/build" "$CREF/models"
-cp build/hayate "$CREF/build/"
-cp "$M/refine.bin" "$M/tags.bin" "$CREF/models/"
-(
-  cd "$J"
-  git diff --exit-code HEAD -- models src/main/java
-  python3 - "$CREF/models" <<'PY'
-from pathlib import Path
-import hashlib, re, sys
-
-src = Path(sys.argv[1])
-engine = Path("src/main/java/tech/sugishun/hayate/Engine.java")
-text = engine.read_text(encoding="utf-8")
-manifest, data = [], {}
-for name, magic in [("refine.bin", b"HPLEX002"), ("tags.bin", b"HTAG0001")]:
-    buf = (src / name).read_bytes()
-    if not buf.startswith(magic) or len(buf) >= 2**31:
-        raise SystemExit(f"unexpected model: {name}")
-    digest = hashlib.sha256(buf).hexdigest()
-    path = Path("models") / name
-    data[path] = buf
-    manifest.append(f"{digest}  {path}\n")
-    pattern = rf'load\("{re.escape(name)}",\s*\d+,\s*"[0-9a-f]{{64}}"\)'
-    text, count = re.subn(pattern, f'load("{name}", {len(buf)},\n            "{digest}")', text)
-    if count != 1:
-        raise SystemExit(f"check Engine.java manually: {name}")
-for path, buf in data.items():
-    path.write_bytes(buf)
-Path("models/SHA256SUMS").write_text("".join(manifest), encoding="ascii")
-engine.write_text(text, encoding="utf-8")
-PY
-  sha256sum -c models/SHA256SUMS
-  git diff --stat
-  python3 tools/build.py --hayate "$CREF" --corpus "$D/input.txt"
-  (cd build/distributions && sha512sum -c ./*.zip.sha512)
-)
+# まだ取得していない場合のみ
+git clone https://github.com/sugishun-tech/elasticsearch-analysis-hayate.git ../elasticsearch-analysis-hayate
 ```
 
-出力は `$J/build/distributions/`。この例では ES 8.19.x と9.x 用にそれぞれ ZIP と SHA-512 ができる。使う側だけ作る場合は `--es 8` または `--es 9` を追加する。公式 Kuromoji と同居させる場合は `--coexist` を追加する。変更点は `git -C "$J" diff` で確認できる。モデルを変えても ZIP の名前は変わらないので、モデルごとに別の配布先で管理する。
-
-両方で `Parity OK` を確認する。最小例では2文6語。比較対象はフィルター前の7列と UTF-16 区間。C API のバイト位置を直接 Java の位置と比べない。実運用では表記揺れ・数字・URL・未知語・絵文字・長文も入力に加える。標準の `--test` は同梱モデルの期待値を含むため、変更前の確認と、自作モデルの出力を対象にした回帰テストを分ける。
-
-### 3. 追加辞書と検索設定を移す
-
-`.hyd` は Java から読めない。元の7列 TSV を使う。例えば `build/jobs.tsv` を各ノードの Elasticsearch 設定ディレクトリ配下の `analysis/jobs.tsv` に置き、新規インデックスで確認する。C 版の例で併用した `examples/user.tsv` も必要なら同じファイルに連結する。
-
-```http
-PUT /hayate-jobs-v1
-{
-  "settings": {
-    "analysis": {
-      "tokenizer": {
-        "jobs": {
-          "type": "hayate_tokenizer",
-          "user_dictionary": "analysis/jobs.tsv"
-        }
-      },
-      "analyzer": {
-        "jobs_search": {
-          "type": "custom",
-          "tokenizer": "jobs",
-          "filter": ["hayate_baseform", "lowercase"]
-        }
-      }
-    }
-  },
-  "mappings": {
-    "properties": {"title": {"type": "text", "analyzer": "jobs_search"}}
-  }
-}
-
-POST /hayate-jobs-v1/_analyze
-{
-  "analyzer": "jobs_search",
-  "text": "夜勤専従スタッフを探した"
-}
+```sh
+C="$PWD"
+J=../elasticsearch-analysis-hayate
+M="$C/build/retrained"
+(cd "$M" && sha256sum -c SHA256SUMS) &&
+  python3 "$J/tools/build.py" --models "$M" --hayate "$C" --corpus "$C/build/jobs-data/input.txt"
 ```
 
-ファイルの代わりに `"user_dictionary_rules": ["夜勤専従スタッフ,夜勤専従スタッフ,ヤキンセンジュウスタッフ,名詞"]` も使える。両方式は同時に指定しない。4列 CSV は分割と読みを指定できる一方、7列 TSV の原形・活用・コストをそのまま保持できない。詳細は[Java 版の辞書とフィルター設定](https://github.com/sugishun-tech/elasticsearch-analysis-hayate/blob/52b850cb6d5d2c6eb6da575b82610a23dea22609/docs/analysis.md)を参照。
+両系統で `Parity OK`（最小例は2文6語）を確認する。出力先は `$J/build/custom/distributions/`。コーパスを変える場合は1行1文の UTF-8 原文を指定する。追加辞書の照合には `--dictionary "$C/build/jobs.tsv"` を付ける。実行時には元の7列 TSV を各ノードに配置し、`user_dictionary` で読み込む。`.hyd` は C 版専用。
 
-### 4. 配備と切り戻し
-
-[導入](https://github.com/sugishun-tech/elasticsearch-analysis-hayate/blob/52b850cb6d5d2c6eb6da575b82610a23dea22609/README.md)と[更新手順](https://github.com/sugishun-tech/elasticsearch-analysis-hayate/blob/52b850cb6d5d2c6eb6da575b82610a23dea22609/docs/development.md)に従い、検証環境に自作 ZIP を入れる。モデルはプラグインのクラスローダー単位で読み込まれる。ノードの全 Hayate 利用インデックスに影響するため、新旧モデルを並べて検証するなら環境を分ける。
-
-旧 ZIP、辞書、設定と元の索引を残し、全ノードで同じ ZIP と辞書を使って再起動する。上の API で登録語の保持と原形化を確認する。既存の索引語は変わらないので、新しい索引へ再投入して検索結果と応答時間を比較し、エイリアスを切り替える。戻すときは索引と解析側のモデル・辞書も同じ世代に戻す。
-
-| 症状 | 確認箇所 |
-|---|---|
-| 語が追加されない | `dict/` と学習用 `dict` の取り違え、辞書再コンパイルの有無、選択中の M、入力の幅と大小 |
-| `EOS missing`、`invalid annotation` | 単独の EOS、タブ位置、6属性、空行、末尾改行 |
-| `Checksum mismatch` | Java 側の2ファイルと SHA256SUMS をリポジトリ直下から照合 |
-| `Wrong model length`、初期化時のハッシュ不一致 | Engine のサイズ・ダイジェスト、JAR の再ビルド、インストールした ZIP |
-| C と Java の出力が違う | CREF のモデル、比較原文、コードの版、ユーザー辞書、正規化とフィルターの有無を順に確認 |
+- [ビルドと検証](https://github.com/sugishun-tech/elasticsearch-analysis-hayate/blob/main/docs/development.md)で同居版の作成、モデルの検査と更新方法を確認する。
+- [検索設定](https://github.com/sugishun-tech/elasticsearch-analysis-hayate/blob/main/docs/analysis.md)で辞書、原形、読み、再索引を確認する。C の保護規則や独自の素性を変更した場合は、対応する Java の推論処理も更新する。2ファイルには推論コードが含まれない。
