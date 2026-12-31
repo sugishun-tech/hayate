@@ -1,5 +1,6 @@
 #include "hayate.h"
 #include <assert.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -78,8 +79,33 @@ static void batch(hy_model *m) {
         assert(!memcmp(t[i],t[i%2+2],o[i].count*sizeof(hy_token)));
     }
 }
+static void model_selection(void) {
+    hy_model *m=NULL;
+    char path[PATH_MAX+1];
+    memset(path,'x',PATH_MAX);
+    path[PATH_MAX]='\0';
+    assert(hy_open_model(NULL,"juman",NULL,&m)==HY_INVALID && !m);
+    assert(hy_open_model("",NULL,NULL,&m)==HY_INVALID && !m);
+    assert(hy_open_model("models","",NULL,&m)==HY_INVALID && !m);
+    assert(hy_open_model("models","../ipadic",NULL,&m)==HY_INVALID && !m);
+    assert(hy_open_model("models","juman",NULL,NULL)==HY_INVALID);
+    assert(hy_open_model(path,"unidic",NULL,&m)==HY_SIZE && !m);
+    assert(hy_open_model("tests","unidic",NULL,&m)==HY_MODEL && !m);
+    const char *names[]={NULL,"juman","ipadic","unidic"};
+    const char *sample="東京で働いた。 C++ 𠮷野家";
+    for (size_t i=0;i<sizeof names/sizeof *names;i++) {
+        assert(!hy_open_model("models",names[i],NULL,&m));
+        hy_worker *w=hy_new(m);
+        assert(w);
+        exercise(w,m,sample,strlen(sample),1);
+        hy_free(w);
+        hy_close(m);
+    }
+}
+
 int main(int argc,char **argv) {
     assert(argc==2);
+    model_selection();
     hy_model *m=NULL;
     assert(!hy_open("models/refine.bin","models/tags.bin",NULL,&m));
     hy_worker *w=hy_new(m);

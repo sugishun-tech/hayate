@@ -22,7 +22,7 @@ typedef struct { uint8_t s[3]; } HpMarks;
 /* Serialized fields are all little-endian; backend targets 64-bit Linux. */
 typedef struct {
     char magic[8];
-    uint32_t features,reserved;
+    uint32_t features,short_units;
     int16_t types[HP_TBL];
     int8_t weights[HP_FEAT];
     uint8_t padding[(4-HP_FEAT%4)];

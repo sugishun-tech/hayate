@@ -9,6 +9,7 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -50,6 +51,7 @@ struct hy_model {
     hp_model *refine;
     ht_model *tags;
     UserDict user;
+    bool short_units;
 };
 
 unsigned hy_abi_version(void) { return HY_ABI_VERSION; }
@@ -81,10 +83,28 @@ int hy_open(const char *refine_path,const char *tag_path,const char *user_path,h
         int r=load_user(user_path,&m->user);
         if (r) { hy_close(m); return r; }
     }
+    m->short_units=hp_short_units(m->refine)!=0;
     m->decode3=select_decoder();
     *out=m;
     return HY_OK;
 }
+int hy_open_model(const char *directory,const char *name,const char *user_path,hy_model **out) {
+    if (!out) return HY_INVALID;
+    *out=NULL;
+    if (!directory || !*directory) return HY_INVALID;
+    const char *subdir="";
+    if (name && strcmp(name,"juman")) {
+        if (!strcmp(name,"ipadic")) subdir="/ipadic";
+        else if (!strcmp(name,"unidic")) subdir="/unidic";
+        else return HY_INVALID;
+    }
+    char ref[PATH_MAX],tag[PATH_MAX];
+    int r=snprintf(ref,sizeof ref,"%s%s/refine.bin",directory,subdir);
+    int t=snprintf(tag,sizeof tag,"%s%s/tags.bin",directory,subdir);
+    if (r<0 || (size_t)r>=sizeof ref || t<0 || (size_t)t>=sizeof tag) return HY_SIZE;
+    return hy_open(ref,tag,user_path,out);
+}
+
 void hy_prefault(const hy_model *m) {
     if (!m) return;
     if (m->user.h) hy_touch_pages(m->user.h,m->user.size);
@@ -216,7 +236,7 @@ static int init_buffers(hy_worker *w) {
     ENSURE(w,unicode,uc,BYTES);
     ENSURE(w,offset,xc,BYTES+1);
     ENSURE(w,cut,yc,BYTES);
-    ENSURE(w,scores,score_cap,BYTES);
+    if (!w->m->short_units) ENSURE(w,scores,score_cap,BYTES);
     if (w->m->user.h) ENSURE(w,overrides,override_cap,64);
     return HY_OK;
 }
@@ -335,11 +355,16 @@ static inline int label(hy_worker *w,Writer *dst,const char *text,size_t n,int u
         if (folded!=n) uniform=MIXED;
         n=folded;
     }
-    ENSURE(w,scores,score_cap,n);
-    if (hp_predict_scored(w->m->refine,cp,n,w->cut,w->scores)) return HY_MODEL;
-    hy_reconsider(w->m->tags,text,w->offset,w->scores,n,w->cut);
-    hy_repetitions(w->m->tags,text,w->offset,cp,n,w->cut);
-    if (uniform!=TRIPLES_PLAIN) hy_protect_spans(cp,n,w->cut);
+    if (w->m->short_units) {
+        /* Preserve the learned short-unit boundaries, except for explicit user entries. */
+        if (hp_predict(w->m->refine,cp,n,w->cut)) return HY_MODEL;
+    } else {
+        ENSURE(w,scores,score_cap,n);
+        if (hp_predict_scored(w->m->refine,cp,n,w->cut,w->scores)) return HY_MODEL;
+        hy_reconsider(w->m->tags,text,w->offset,w->scores,n,w->cut);
+        hy_repetitions(w->m->tags,text,w->offset,cp,n,w->cut);
+        if (uniform!=TRIPLES_PLAIN) hy_protect_spans(cp,n,w->cut);
+    }
     if (w->m->user.h) {
         int r=user_words(w,n,&overrides);
         if (r) return r;

@@ -20,6 +20,13 @@ mkdir -p "$share/models"
 install -m644 models/refine.bin models/tags.bin "$share/models/"
 install -m644 tags/JUMAN-COPYING "$doc/"
 install -m644 models/SHA256SUMS "$doc/model-sha256sums"
+for name in ipadic unidic; do
+    mkdir -p "$share/models/$name"
+    install -m644 "models/$name/refine.bin" "models/$name/tags.bin" "$share/models/$name/"
+    sed "s|  |  models/$name/|" "models/$name/SHA256SUMS" >>"$doc/model-sha256sums"
+done
+mkdir -p "$doc/licenses/extra"
+install -m644 licenses/extra/* "$doc/licenses/extra/"
 install -m644 LICENSE "$doc/copyright"
 install -m644 README.md NOTICE.md "$doc/"
 mkdir -p "$doc/docs"

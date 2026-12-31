@@ -1,0 +1,30 @@
+Hayate additional models (0.7.0)
+================================
+ipadic/refine.bin, ipadic/tags.bin, unidic/refine.bin, unidic/tags.bin
+
+The added Hayate model contributions are distributed under Creative
+Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+Copyright (c) 2026 Hayate contributors. No endorsement is implied.
+This does not replace the original terms for embedded dictionary data,
+the default JUMAN model, or the software.
+
+Both new pairs use the training annotations of Universal Dependencies
+Japanese-GSD r2.19 (CC BY-SA 4.0) and the development split for diagnostics.
+https://github.com/UniversalDependencies/UD_Japanese-GSD/tree/r2.19
+For attribution, original Google UDT v2.0 terms, contributors, references
+and notes, see UD-GSD-README.md (whitespace adjusted) and UD-LICENSE.txt.
+Annotations were converted to boundaries and projected onto dictionary
+candidates for learning quantized weights and tag decisions. No corpus
+sentences are included. See the Hayate repository for training scripts.
+https://github.com/sugishun-tech/hayate/tree/0.7.0
+
+ipadic: Converted from mecab-ipadic 2.7.0-20070801+main CSV.
+Copyright 2000, 2001, 2002, 2003 Nara Institute of Science and Technology.
+All rights reserved. See IPADIC-COPYING (including the ICOT terms).
+https://deb.debian.org/debian/pool/main/m/mecab-ipadic/
+
+unidic: Converted from UniDic 2.1.2 lex.csv, using its BSD license option.
+Copyright (c) 2011-2013, The UniDic Consortium. All rights reserved.
+See UNIDIC-BSD.
+https://clrd.ninjal.ac.jp/unidic_archive/cwj/2.1.2/unidic-mecab-2.1.2_src.zip

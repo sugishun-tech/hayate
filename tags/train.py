@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline compiler for JUMAN entries plus local context decisions."""
+"""Offline compiler for dictionary entries plus local context decisions."""
 import argparse
 import math
 from collections import Counter, defaultdict
@@ -142,7 +142,7 @@ def compile_model(args):
         for s,t in doc:
             if s in vocab: counts[s][t]+=1
     frequencies=Counter({s:sum(c.values()) for s,c in counts.items()})
-    trace('train docs',len(train),'JUMAN surfaces',len(vocab),'seen',len(counts))
+    trace('train docs',len(train),'dictionary surfaces',len(vocab),'seen',len(counts))
     keys=list(frequencies)
     keys.sort(key=lambda s:-frequencies[s])
     default={s:vote(c) for s,c in counts.items()}

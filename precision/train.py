@@ -1,4 +1,4 @@
-"""Offline trainer. Uses local Juman dictionary CSV and JAG train/dev splits."""
+"""Offline trainer. Uses local Juman-style dictionary CSV and JAG train/dev splits."""
 import argparse
 import array
 import os
@@ -37,6 +37,8 @@ def main():
     p.add_argument('--work',type=Path,default=Path('build/precision'))
     p.add_argument('--cost',type=float,default=.18)
     p.add_argument('--epochs',type=int,default=20)
+    p.add_argument('--short-units', action='store_true',
+                   help='Use learned cuts without JUMAN-specific post-processing')
     a=p.parse_args()
     if sys.byteorder!='little': raise ValueError('little endian only')
     if not (1<=a.epochs<=500 and .00001<=a.cost<=100):
@@ -53,5 +55,9 @@ def main():
         candidate=Path(temp)/'model'
         subprocess.run([str(exe.resolve()),str(a.work/'lex'),str(a.work/'train'),str(a.work/'dev'),
             str(candidate),str(a.cost),str(a.epochs)],check=True)
+        if a.short_units:
+            with candidate.open('r+b') as fp:
+                fp.seek(12)
+                fp.write(struct.pack('<I', 1))
         os.replace(candidate,a.output)
 if __name__=='__main__': main()

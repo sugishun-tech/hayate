@@ -81,11 +81,19 @@ def _metadata(ident, f):
 
 
 class Analyzer:
-    """Preload refine.bin and tags.bin, plus an optional user_dictionary (.hyd)."""
+    """Preload one named model and an optional user_dictionary (.hyd).
 
-    def __init__(self, *, models=None, user_dictionary=None):
+    The models directory contains the default juman files and the ipadic
+    and unidic subdirectories. A custom pair can still be passed via models.
+    """
+
+    def __init__(self, *, model="juman", models=None, user_dictionary=None):
         self._lock = RLock()
+        if not isinstance(model, str) or model not in ("juman", "ipadic", "unidic"):
+            raise ValueError("model must be juman, ipadic or unidic")
         directory = Path(models if models is not None else os.getenv("HAYATE_MODELS", _default_models))
+        if model != "juman":
+            directory /= model
         if "\x00" in str(directory):
             raise ValueError("NUL in model path")
         user = os.fsencode(user_dictionary) if user_dictionary is not None else None

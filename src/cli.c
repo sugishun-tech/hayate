@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "hayate.h"
+#include <getopt.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -111,9 +112,9 @@ static int run(const hy_model *m,int wakati) {
 }
 static int usage(int status) {
     fprintf(status?stderr:stdout,"hayate " HY_VERSION "\n"
-        "Usage: hayate [-M models] [-u user.hyd] [-w] < input.txt\n"
+        "Usage: hayate [--model juman|ipadic|unidic] [-M models] [-u user.hyd] [-w] < input.txt\n"
         "       hayate --version\n"
-        "One UTF-8 document per line. -w prints surfaces only.\n");
+        "One UTF-8 document per line. Default model: juman. -w prints surfaces only.\n");
     return status;
 }
 int main(int argc,char **argv) {
@@ -122,27 +123,31 @@ int main(int argc,char **argv) {
         return 0;
     }
     const char *models=getenv("HAYATE_MODELS"),*user=NULL;
+    static const struct option options[]={
+        {"model",required_argument,NULL,'m'}, {0,0,0,0}
+    };
+    const char *name=NULL;
     int opt, wakati=0;
-    while ((opt=getopt(argc,argv,"hwM:u:"))!=-1) {
+    while ((opt=getopt_long(argc,argv,"hwM:u:",options,NULL))!=-1) {
         if (opt=='u') user=optarg;
         else if (opt=='M') models=optarg;
+        else if (opt=='m' && !name) name=optarg;
         else if (opt=='w') wakati=1;
         else return usage(opt=='h'?0:2);
     }
     if (optind!=argc) return usage(2);
+    if (!name) name="juman";
 #ifdef HY_SYSTEM
     if (!models) models="/usr/share/hayate/models";
 #else
     if (!models) models="models";
 #endif
-    char ref[4096],tag[4096];
-    if (strlen(models)>sizeof ref-sizeof "/refine.bin") return usage(2);
-    snprintf(ref,sizeof ref,"%s/refine.bin",models);
-    snprintf(tag,sizeof tag,"%s/tags.bin",models);
     hy_model *m=NULL;
-    int r=hy_open(ref,tag,user,&m);
+    int r=hy_open_model(models,name,user,&m);
     if (r) {
-        fprintf(stderr,"hayate: %s%s%s: %s\n",models,user?" or ":"",user?user:"",hy_error(r));
+        fprintf(stderr,"hayate: model %s in %s%s%s: %s\n",name,models,
+                user?" or ":"",user?user:"",hy_error(r));
+        if (r==HY_INVALID || r==HY_SIZE) return usage(2);
         return 1;
     }
     r=run(m,wakati);

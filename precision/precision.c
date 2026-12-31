@@ -19,7 +19,7 @@ static bool validate(hp_model *m) {
     const HpDisk *h=m->disk;
     const uint16_t arch=1;
     if (*(const unsigned char *)&arch!=1 || memcmp(h->magic,"HPLEX002",8) ||
-        h->features!=HP_FEATURES || h->reserved || h->states || h->slots<65536 ||
+        h->features!=HP_FEATURES || h->short_units>1 || h->states || h->slots<65536 ||
         h->slots>UINT32_C(1)<<27 ||
         sizeof(*h)+sizeof(HpEdge)*h->slots!=m->bytes) return false;
     m->edges=(const HpEdge *)(h+1);
@@ -71,6 +71,7 @@ hp_model *hp_load(const char *path) {
     for (unsigned i=0;i<65536;i++) m->kinds[i]=(uint8_t)hp_kind(i);
     return m;
 }
+int hp_short_units(const hp_model *m) { return m && m->disk->short_units; }
 void hp_prefault(const hp_model *m) {
     if (m) hy_touch_pages(m->disk, m->bytes);
 }

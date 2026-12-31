@@ -54,6 +54,7 @@ test check: all build/test build/learned-test build/learned-scalar build/tag-par
 	PYTHONPATH=python $(PYTHON) tests/test_learned.py
 	PYTHONPATH=python $(PYTHON) tests/test_practical.py
 	PYTHONPATH=python $(PYTHON) tests/test_preload.py
+	PYTHONPATH=python $(PYTHON) tests/test_models.py
 	build/test 10000
 	PYTHONPATH=python $(PYTHON) tests/test_api.py
 	PYTHONPATH=python $(PYTHON) tests/differential.py
@@ -85,8 +86,11 @@ deb: all build/hayate-system
 .PHONY: models-check fit
 models-check: | build
 	sha256sum -c models/SHA256SUMS
-	$(PYTHON) -B tags/check.py models/tags.bin
-	sh precision/check.sh models/refine.bin
+	set -e; for d in models/ipadic models/unidic; do (cd "$$d" && sha256sum -c SHA256SUMS); done
+	set -e; for d in models models/ipadic models/unidic; do \
+		$(PYTHON) -B tags/check.py "$$d/tags.bin"; \
+		sh precision/check.sh "$$d/refine.bin"; \
+	done
 fit: | build
 	@test -n "$(KWDLC)" || { echo 'Use make fit KWDLC=/path/to/model/kwdlc'; exit 1; }
 	tools/train-models.sh "$(KWDLC)"
